@@ -7,7 +7,7 @@ import {
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
-import { createWidgetLayer, WIDGET_TYPES } from './widgets.js';
+import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion, nextFrame } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
@@ -179,6 +179,9 @@ function normalize(st) {
   // Notes sits in every mode once by default; after that, removing it is respected.
   for (const p of st.profiles) {
     p.apps = p.apps || [];
+    // A widget type this build doesn't know (a newer backup, or a hand-edited one) is ignored.
+    // Known widgets stay, and boot does not throw.
+    if (Array.isArray(p.widgets)) p.widgets = p.widgets.filter((w) => w && isKnownWidget(w.type));
     if (!st.notesAdded && !p.apps.some((a) => a.builtin === 'notes')) p.apps.push(notesApp());
     for (const a of p.apps) if (a.builtin === 'notes') a.url = NOTES_URL; // the extension's address can change
   }
