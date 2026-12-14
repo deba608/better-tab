@@ -68,6 +68,7 @@ function build() {
           <input class="nt-title" type="text" maxlength="120" placeholder="Title" aria-label="Note title">
           <div class="nt-meta"></div>
           <textarea class="nt-body" placeholder="Start writing…" aria-label="Note"></textarea>
+          <nav class="nt-links" aria-label="Links in this note" hidden></nav>
         </div>
         <div class="nt-empty">
           <p>No notes yet</p>
@@ -90,7 +91,53 @@ function build() {
   const title = $('.nt-title'), body = $('.nt-body');
   title.addEventListener('input', () => edit({ title: title.value }));
   title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); } });
-  body.addEventListener('input', () => edit({ body: body.value }));
+  body.addEventListener('input', () => { edit({ body: body.value }); drawLinks(); });
+  // Ctrl/Cmd+click on a web address in the text opens it, as in most editors.
+  body.addEventListener('click', (e) => {
+    if (!(e.metaKey || e.ctrlKey)) return;
+    const url = urlAt(body.value, body.selectionStart);
+    if (url) { e.preventDefault(); openLink(url); }
+  });
+  body.addEventListener('mousemove', (e) => { body.classList.toggle('nt-linkable', e.metaKey || e.ctrlKey); });
+  // Saves wait a moment while typing; closing the tab in that moment must not lose the edit.
+  addEventListener('pagehide', () => { if (saveT) persist(true); });
+}
+
+// Web addresses in a note: http(s)://… or www.…, without trailing punctuation.
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
+const trimUrl = (u) => u.replace(/[.,;:!?)\]}'"»]+$/, '');
+const hrefOf = (u) => (/^www\./i.test(u) ? 'https://' + u : u);
+export function findLinks(text) {
+  const out = [];
+  for (const m of String(text || '').matchAll(URL_RE)) {
+    const u = trimUrl(m[0]);
+    if (u.length > 8) out.push({ text: u, start: m.index, end: m.index + u.length, href: hrefOf(u) });
+  }
+  return out;
+}
+const urlAt = (text, pos) => findLinks(text).find((l) => pos >= l.start && pos <= l.end)?.href || null;
+function openLink(href) {
+  try { const u = new URL(href); if (u.protocol === 'http:' || u.protocol === 'https:') window.open(u.href, '_blank', 'noopener'); } catch {}
+}
+
+// The note's links, shown as chips under the text so they can be clicked.
+function drawLinks() {
+  const nav = panel.querySelector('.nt-links');
+  const seen = new Set();
+  const links = findLinks(cur()?.body).filter((l) => !seen.has(l.href) && seen.add(l.href)).slice(0, 30);
+  nav.hidden = !links.length;
+  nav.replaceChildren(...links.map((l) => {
+    const a = document.createElement('a');
+    a.className = 'nt-link';
+    a.href = l.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.title = l.href;
+    let host = l.text;
+    try { const u = new URL(l.href); host = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname : ''); } catch {}
+    a.textContent = host.length > 48 ? host.slice(0, 47) + '…' : host;
+    return a;
+  }));
 }
 
 const cur = () => data.list.find((n) => n.id === data.current);
@@ -215,6 +262,7 @@ function draw() {
   drawList();
   drawMeta();
   drawStarMain();
+  drawLinks();
   // the editor slides in fresh for each note
   const ed = panel.querySelector('.nt-editor');
   if (n && ed.dataset.id !== n.id && !reducedMotion()) ed.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });

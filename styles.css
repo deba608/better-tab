@@ -2035,6 +2035,14 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
   flex: 1; resize: none; border: 0; outline: none; background: none; padding: 0; color: rgba(255,255,255,.9);
   font: 400 15.5px/1.65 Inter, system-ui, sans-serif;
 }
+.nt-body.nt-linkable { cursor: pointer; }
+.nt-links { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,.08); max-height: 84px; overflow-y: auto; }
+.nt-link {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: #9fd0ff;
+  font: 500 12.5px Inter, system-ui, sans-serif; text-decoration: none;
+}
+.nt-link:hover, .nt-link:focus-visible { background: rgba(255,255,255,.16); text-decoration: underline; outline: none; }
 .nt-empty { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--muted); }
 .nt-empty p { margin: 0; font-size: 15px; }
 .nt-empty-new { border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: rgba(255,255,255,.9); color: #0d1214; font: 600 13.5px Inter, system-ui, sans-serif; }
