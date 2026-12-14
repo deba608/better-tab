@@ -67,8 +67,10 @@ function build() {
         <div class="nt-editor">
           <input class="nt-title" type="text" maxlength="120" placeholder="Title" aria-label="Note title">
           <div class="nt-meta"></div>
-          <textarea class="nt-body" placeholder="Start writing…" aria-label="Note"></textarea>
-          <nav class="nt-links" aria-label="Links in this note" hidden></nav>
+          <div class="nt-bodywrap">
+            <textarea class="nt-body" placeholder="Start writing…" aria-label="Note"></textarea>
+            <div class="nt-mirror" aria-hidden="true"></div>
+          </div>
         </div>
         <div class="nt-empty">
           <p>No notes yet</p>
@@ -92,13 +94,8 @@ function build() {
   title.addEventListener('input', () => edit({ title: title.value }));
   title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); } });
   body.addEventListener('input', () => { edit({ body: body.value }); drawLinks(); });
-  // Ctrl/Cmd+click on a web address in the text opens it, as in most editors.
-  body.addEventListener('click', (e) => {
-    if (!(e.metaKey || e.ctrlKey)) return;
-    const url = urlAt(body.value, body.selectionStart);
-    if (url) { e.preventDefault(); openLink(url); }
-  });
-  body.addEventListener('mousemove', (e) => { body.classList.toggle('nt-linkable', e.metaKey || e.ctrlKey); });
+  // The text is drawn by a copy laid over the text box, so it has to scroll with it.
+  body.addEventListener('scroll', () => { $('.nt-mirror').scrollTop = body.scrollTop; });
   // Saves wait a moment while typing; closing the tab in that moment must not lose the edit.
   addEventListener('pagehide', () => { if (saveT) persist(true); });
 }
@@ -115,29 +112,32 @@ export function findLinks(text) {
   }
   return out;
 }
-const urlAt = (text, pos) => findLinks(text).find((l) => pos >= l.start && pos <= l.end)?.href || null;
-function openLink(href) {
-  try { const u = new URL(href); if (u.protocol === 'http:' || u.protocol === 'https:') window.open(u.href, '_blank', 'noopener'); } catch {}
-}
+const safeHref = (h) => { try { const u = new URL(h); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
 
-// The note's links, shown as chips under the text so they can be clicked.
+// The note's text, drawn again over the text box with each web address as a real link,
+// right where it sits in the text. Only the links take clicks; everything else types as usual.
 function drawLinks() {
-  const nav = panel.querySelector('.nt-links');
-  const seen = new Set();
-  const links = findLinks(cur()?.body).filter((l) => !seen.has(l.href) && seen.add(l.href)).slice(0, 30);
-  nav.hidden = !links.length;
-  nav.replaceChildren(...links.map((l) => {
+  const mirror = panel.querySelector('.nt-mirror'), body = panel.querySelector('.nt-body');
+  const text = body.value;
+  const parts = [];
+  let at = 0;
+  for (const l of findLinks(text)) {
+    const href = safeHref(l.href);
+    if (!href) continue;
+    if (l.start > at) parts.push(document.createTextNode(text.slice(at, l.start)));
     const a = document.createElement('a');
     a.className = 'nt-link';
-    a.href = l.href;
+    a.href = href;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.title = l.href;
-    let host = l.text;
-    try { const u = new URL(l.href); host = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname : ''); } catch {}
-    a.textContent = host.length > 48 ? host.slice(0, 47) + '…' : host;
-    return a;
-  }));
+    a.title = 'Open ' + href;
+    a.textContent = l.text;
+    parts.push(a);
+    at = l.end;
+  }
+  parts.push(document.createTextNode(text.slice(at) + ' ')); // a last empty line still takes room
+  mirror.replaceChildren(...parts);
+  mirror.scrollTop = body.scrollTop;
 }
 
 const cur = () => data.list.find((n) => n.id === data.current);
