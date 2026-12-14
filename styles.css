@@ -2003,6 +2003,17 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
   color: #fff; background: rgba(255,255,255,.1); transition: background .15s, transform .3s cubic-bezier(.3, 1.4, .45, 1);
 }
 .nt-new:hover { background: rgba(255,255,255,.18); transform: rotate(90deg); }
+.nt-search { position: relative; margin: 0 12px 10px; color: rgba(255,255,255,.45); }
+.nt-search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; pointer-events: none; }
+.nt-search input {
+  width: 100%; box-sizing: border-box; padding: 8px 10px 8px 32px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.06); color: #fff; outline: none;
+  font: 500 13.5px Inter, system-ui, sans-serif;
+}
+.nt-search input::placeholder { color: rgba(255,255,255,.4); }
+.nt-search input:focus { border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.1); }
+.nt-search input::-webkit-search-cancel-button { filter: invert(1) opacity(.6); }
+.nt-none { list-style: none; padding: 18px 12px; text-align: center; font-size: 13px; color: rgba(255,255,255,.45); }
 .nt-list { list-style: none; margin: 0; padding: 0 8px 12px; flex: 1; overflow-y: auto; scrollbar-width: thin; }
 .nt-item {
   position: relative; padding: 10px 34px 10px 12px; border-radius: 12px; cursor: pointer; outline: none;
@@ -2049,6 +2060,21 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
 .lk-link:hover { text-decoration-color: currentColor; }
 .nt-body.lk-area + .lk-mirror .lk-link { color: #9fd0ff; }
 .sn-text.lk-area + .lk-mirror .lk-link { color: #1b4fa3; }
+/* Checklist box: drawn over the "- [ ]" text it replaces (that text is hidden, keeping its width). */
+.lk-check { position: relative; color: transparent; pointer-events: auto; cursor: pointer; }
+.lk-check::before {
+  content: ''; position: absolute; left: 1px; top: 50%; width: 1.05em; height: 1.05em; translate: 0 -50%;
+  border: 2px solid currentColor; border-radius: .32em; box-sizing: border-box;
+  color: var(--lk-box, rgba(255,255,255,.55)); transition: background .15s, border-color .15s;
+}
+.lk-check:hover::before { color: var(--lk-box-on, #9fd0ff); }
+.lk-check.on::before {
+  background: var(--lk-box-on, #9fd0ff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%230d1214' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+  color: var(--lk-box-on, #9fd0ff);
+}
+.lk-done { text-decoration: line-through; opacity: .5; }
+.sn-text.lk-area + .lk-mirror { --lk-box: rgba(42,36,23,.55); --lk-box-on: #2a2417; }
+.sn-text.lk-area + .lk-mirror .lk-check.on::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23f6d47a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .nt-empty { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--muted); }
 .nt-empty p { margin: 0; font-size: 15px; }
 .nt-empty-new { border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: rgba(255,255,255,.9); color: #0d1214; font: 600 13.5px Inter, system-ui, sans-serif; }
@@ -2484,6 +2510,12 @@ dialog.w-connect::backdrop { background: rgba(0, 8, 10, .3); }
 .nt-star-main svg { width: 16px; height: 16px; }
 .nt-star-main:hover { background: rgba(255,255,255,.16); color: #fff; }
 .nt-star-main[hidden] { display: none; }
+.nt-check-main {
+  position: absolute; top: 16px; right: 92px; z-index: 1; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(255,255,255,.08); color: rgba(255,255,255,.7); cursor: pointer; transition: background .15s, color .15s;
+}
+.nt-check-main:hover { background: rgba(255,255,255,.16); color: #fff; }
+.notes-overlay.is-empty .nt-check-main { display: none; }
 .nt-item { transition: background .2s ease, transform .2s ease; }
 .nt-item:active { transform: scale(.985); }
 .nt-new { transition: background .2s, transform .45s cubic-bezier(.3,1.4,.5,1); }
@@ -3093,10 +3125,18 @@ body[data-search-align="free"] .search-wrap .search { margin-left: calc(var(--se
   background: #fff; color: #0f1d21; font: 700 11px Inter, system-ui, sans-serif; letter-spacing: .02em;
   pointer-events: none;
 }
+/* Corner handle: a curved bracket that follows the frame's rounded corner, inside a large hit area. */
 .le-grip {
-  position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; cursor: nwse-resize;
-  border-radius: 6px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  position: absolute; right: -14px; bottom: -14px; width: 40px; height: 40px; cursor: nwse-resize;
+  border-radius: 50%;
 }
+.le-grip::before {
+  content: ''; position: absolute; right: 12px; bottom: 12px; width: 20px; height: 20px;
+  border: solid #fff; border-width: 0 4px 4px 0; border-bottom-right-radius: 18px;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.5));
+  transition: width .18s, height .18s, transform .18s cubic-bezier(.3,1.4,.5,1);
+}
+.le-grip:hover::before, .le-frame.active .le-grip::before { width: 26px; height: 26px; transform: translate(3px, 3px); }
 .le-bar {
   position: fixed; top: 16px; left: 50%; translate: -50% 0; pointer-events: auto; z-index: 2000;
   display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px;
@@ -3118,15 +3158,25 @@ body.layout-editing .topbar, body.layout-editing .bm-bar { opacity: .35; pointer
 
 .le-bar.le-bar-bottom { top: auto; bottom: 16px; }
 .le-frame.le-tag-in .le-label { top: 8px; left: 12px; }
-.le-frame.le-grip-in .le-grip { right: 6px; bottom: 6px; }
+.le-frame.le-grip-in .le-grip { right: -4px; bottom: -4px; }
 @media (max-width: 560px) { .le-tip { display: none; } }
 
-/* widget corner resize handle: shows on hover */
+/* Widget corner resize handle: a curved bracket that hugs the widget's own rounded corner.
+   Shows on hover; the hit area is larger than the mark so it's easy to grab. */
 .widget .w-resize {
-  position: absolute; right: 4px; bottom: 4px; width: 16px; height: 16px; z-index: 3;
+  position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; z-index: 3;
   cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity .2s;
-  background: linear-gradient(135deg, transparent 45%, rgba(255,255,255,.75) 45% 55%, transparent 55% 65%, rgba(255,255,255,.75) 65% 75%, transparent 75%);
-  border-radius: 0 0 12px 0;
+  --grip: rgba(255,255,255,.9);
 }
-.widget:hover .w-resize, body.w-resizing .w-resize { opacity: 1; }
+.widget .w-resize::before {
+  content: ''; position: absolute; right: 5px; bottom: 5px;
+  width: min(22px, calc(var(--wu) * .2)); height: min(22px, calc(var(--wu) * .2));
+  border: solid var(--grip); border-width: 0 3px 3px 0;
+  border-bottom-right-radius: calc(var(--wu) * .27 - 5px);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.35));
+  transition: transform .18s cubic-bezier(.3,1.4,.5,1), border-color .2s;
+}
+.widget .w-resize:hover::before, body.w-resizing .w-resize::before { transform: translate(1px, 1px) scale(1.18); transform-origin: 100% 100%; }
+.widget.type-capture .w-resize { --grip: rgba(42,36,23,.55); }
+.widget:hover .w-resize, body.w-resizing .w-resize, .widget:focus-within .w-resize { opacity: 1; }
 body.w-resizing, body.w-resizing * { cursor: nwse-resize !important; user-select: none; }
