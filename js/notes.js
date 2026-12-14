@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { uiConfirm } from './ui-dialog.js';
 import { measure, play, reducedMotion } from './motion.js';
 import { fmtTime } from './timefmt.js';
+import { linkify } from './linkify.js';
 
 const KEY = 'notes';
 const STAR = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
@@ -67,10 +68,7 @@ function build() {
         <div class="nt-editor">
           <input class="nt-title" type="text" maxlength="120" placeholder="Title" aria-label="Note title">
           <div class="nt-meta"></div>
-          <div class="nt-bodywrap">
-            <textarea class="nt-body" placeholder="Start writing…" aria-label="Note"></textarea>
-            <div class="nt-mirror" aria-hidden="true"></div>
-          </div>
+          <textarea class="nt-body" placeholder="Start writing…" aria-label="Note"></textarea>
         </div>
         <div class="nt-empty">
           <p>No notes yet</p>
@@ -93,52 +91,13 @@ function build() {
   const title = $('.nt-title'), body = $('.nt-body');
   title.addEventListener('input', () => edit({ title: title.value }));
   title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); } });
-  body.addEventListener('input', () => { edit({ body: body.value }); drawLinks(); });
-  // The text is drawn by a copy laid over the text box, so it has to scroll with it.
-  body.addEventListener('scroll', () => { $('.nt-mirror').scrollTop = body.scrollTop; });
+  body.addEventListener('input', () => edit({ body: body.value }));
+  drawLinks = linkify(body); // web addresses in the text are clickable where they sit
   // Saves wait a moment while typing; closing the tab in that moment must not lose the edit.
   addEventListener('pagehide', () => { if (saveT) persist(true); });
 }
 
-// Web addresses in a note: http(s)://… or www.…, without trailing punctuation.
-const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
-const trimUrl = (u) => u.replace(/[.,;:!?)\]}'"»]+$/, '');
-const hrefOf = (u) => (/^www\./i.test(u) ? 'https://' + u : u);
-export function findLinks(text) {
-  const out = [];
-  for (const m of String(text || '').matchAll(URL_RE)) {
-    const u = trimUrl(m[0]);
-    if (u.length > 8) out.push({ text: u, start: m.index, end: m.index + u.length, href: hrefOf(u) });
-  }
-  return out;
-}
-const safeHref = (h) => { try { const u = new URL(h); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
-
-// The note's text, drawn again over the text box with each web address as a real link,
-// right where it sits in the text. Only the links take clicks; everything else types as usual.
-function drawLinks() {
-  const mirror = panel.querySelector('.nt-mirror'), body = panel.querySelector('.nt-body');
-  const text = body.value;
-  const parts = [];
-  let at = 0;
-  for (const l of findLinks(text)) {
-    const href = safeHref(l.href);
-    if (!href) continue;
-    if (l.start > at) parts.push(document.createTextNode(text.slice(at, l.start)));
-    const a = document.createElement('a');
-    a.className = 'nt-link';
-    a.href = href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.title = 'Open ' + href;
-    a.textContent = l.text;
-    parts.push(a);
-    at = l.end;
-  }
-  parts.push(document.createTextNode(text.slice(at) + ' ')); // a last empty line still takes room
-  mirror.replaceChildren(...parts);
-  mirror.scrollTop = body.scrollTop;
-}
+let drawLinks = () => {};
 
 const cur = () => data.list.find((n) => n.id === data.current);
 

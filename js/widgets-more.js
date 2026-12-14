@@ -2,6 +2,7 @@
 import { uiConfirm } from './ui-dialog.js';
 import { nextFrame } from './motion.js';
 import { inertHtml } from './logic.js';
+import { linkify } from './linkify.js';
 import * as store from './store.js';
 import { openNotes, listNotes, titleOf, snippetOf, when, NOTES_LOGO } from './notes.js';
 import { fetchForecast, searchCities, currentPosition, iconSvg, iconColor, skyOf, describe, kindOf } from './weather.js';
@@ -413,6 +414,7 @@ export const extraWidgets = {
       const text = body.querySelector('.sn-text'), date = body.querySelector('.sn-date');
       text.placeholder = ideas[(w.id.charCodeAt(w.id.length - 1) || 0) % ideas.length];
       text.value = d.text;
+      linkify(text); // web addresses in the note are clickable where they sit
       const paintDate = () => { date.textContent = new Date(d.at || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
       let t;
       text.addEventListener('input', () => {
