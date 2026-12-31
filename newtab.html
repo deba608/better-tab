@@ -4,8 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New Tab</title>
+  <script src="js/type-first.js"></script>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="todo.css">
+  <link rel="stylesheet" href="add-sheet.css">
+  <link rel="stylesheet" href="widgets/shared.css">
+  <link rel="stylesheet" href="widgets/goals/widget.css">
+  <link rel="stylesheet" href="widgets/countdown/widget.css">
+  <link rel="stylesheet" href="widgets/dayring/widget.css">
+  <link rel="stylesheet" href="widgets/year/widget.css">
+  <link rel="stylesheet" href="widgets/spending/widget.css">
+  <link rel="stylesheet" href="widgets/pomodoro/widget.css">
+  <link rel="stylesheet" href="widgets/candle/widget.css">
+  <link rel="stylesheet" href="widgets/breathe/widget.css">
+  <link rel="stylesheet" href="widgets/supps/widget.css">
+  <link rel="stylesheet" href="widgets/water/widget.css">
+  <link rel="stylesheet" href="widgets/sleep/widget.css">
+  <link rel="stylesheet" href="widgets/reading/widget.css">
+  <link rel="stylesheet" href="widgets/meeting/widget.css">
+  <link rel="stylesheet" href="widgets/copy/widget.css">
+  <link rel="stylesheet" href="widgets/pet/widget.css">
+  <link rel="stylesheet" href="widgets/habits/widget.css">
+  <link rel="stylesheet" href="widgets/journal/widget.css">
+  <link rel="stylesheet" href="widgets/scripts/widget.css">
+  <link rel="stylesheet" href="gradients.css">
+  <link rel="stylesheet" href="planner.css">
+  <link rel="stylesheet" href="board.css">
+  <link rel="stylesheet" href="calendar.css">
+  <link rel="stylesheet" href="content.css">
+  <link rel="stylesheet" href="scripts.css">
+  <link rel="stylesheet" href="journal.css">
+  <link rel="stylesheet" href="money.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="today.css">
+  <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="mono.css">
+  <link rel="stylesheet" href="night.css"> <!-- the planner in dark mode -->
 </head>
 <body>
   <!-- Wallpaper, clock, then the mountain cut-out on top so the clock sits behind the peaks -->
@@ -30,14 +65,24 @@
   <!-- Floating widgets (above the wallpaper, below the bar and settings) -->
   <div class="widget-layer w-hold" id="widgetLayer"></div><!-- held until placed: see showWidgetsFirst in app.js -->
 
+  <!-- Planner mode (js/planner.js): covers the page below the mode switch while it's on -->
+  <main class="pl" id="planner" hidden></main>
+
   <header class="topbar">
     <nav class="profiles" id="profiles" aria-label="Mode"></nav>
-    <button class="round-btn" id="widgetsBtn" title="Show widgets" aria-label="Show widgets" aria-pressed="true">
-      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></svg>
-    </button>
-    <button class="round-btn" id="nightBtn" title="Night mode" aria-pressed="false">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a.7.7 0 0 0-.9-.9A9.9 9.9 0 1 0 21.1 15.5a.7.7 0 0 0-.9-.9Z"/></svg>
-    </button>
+    <button type="button" class="round-btn" id="plannerBtn" hidden></button>
+    <!-- Top-right buttons: shown or hidden with Settings → Top bar → Edit (TOP_BUTTONS in app.js) -->
+    <div class="top-actions">
+      <button class="round-btn" id="tabsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="tabsPanel">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M6.5 7.5V6A1.5 1.5 0 0 1 8 4.5h3.5L13 7.5"/></g></svg>
+      </button>
+      <button class="round-btn" id="widgetsBtn" title="Show widgets" aria-label="Show widgets" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></svg>
+      </button>
+      <button class="round-btn" id="nightBtn" title="Night mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a.7.7 0 0 0-.9-.9A9.9 9.9 0 1 0 21.1 15.5a.7.7 0 0 0-.9-.9Z"/></svg>
+      </button>
+    </div>
   </header>
 
   <footer class="dock-wrap">
@@ -76,7 +121,7 @@
           <button class="tile util" id="settingsBtn" title="Settings" aria-label="Settings">
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" stroke-linejoin="round"/></g></svg>
           </button>
-          <button class="tile util" id="addBtn" title="Add an app" aria-label="Add an app">
+          <button class="tile util" id="addBtn" title="Add" aria-label="Add apps or widgets">
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
@@ -136,41 +181,42 @@
   <dialog class="settings" id="settingsDialog" aria-label="Settings">
     <div class="sp-head">
       <h2>Settings <span class="sp-mode" id="spMode" hidden></span></h2>
-      <label class="adv-mini" title="Show advanced settings">
-        <span>Advanced</span>
-        <input type="checkbox" class="toggle" id="showAdvanced">
-      </label>
       <button type="button" class="sp-close" id="settingsClose" aria-label="Close settings">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
+    <div class="s-seg sp-view" id="settingsView" role="radiogroup" aria-label="Settings to show">
+      <button type="button" role="radio" data-view="simple">Simple</button>
+      <button type="button" role="radio" data-view="advanced">Advanced</button>
+    </div>
     <div class="sp-body" id="settingsBody"></div>
   </dialog>
 
-  <!-- + menu: add apps or widgets -->
+  <!-- Add menu: apps or widgets -->
   <dialog class="add-sheet" id="addSheet" aria-label="Add to your new tab">
     <div class="as-head">
       <div class="s-seg as-tabs" id="addTabs" role="tablist">
         <button type="button" role="tab" data-tab="apps" aria-checked="true">Apps</button>
         <button type="button" role="tab" data-tab="widgets" aria-checked="false">Widgets</button>
       </div>
+      <label class="as-find"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg><input id="addFind" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off" spellcheck="false" autofocus></label>
       <button type="button" class="sp-close" id="addClose" aria-label="Close">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
     <div class="as-pane" data-pane="apps">
-      <div class="as-row">
-        <div class="as-title" id="popTitle">Popular apps</div>
-        <div class="s-seg as-chips" id="popSets"></div>
+      <div class="as-scroll">
+        <p class="as-sub" id="popMode"></p>
+        <div id="popGrid"></div>
+        <div class="as-none" hidden><p></p><button type="button" class="btn primary" id="popLink" hidden></button></div>
       </div>
-      <div class="pop-grid" id="popGrid"></div>
       <form class="as-own" id="asAdd" autocomplete="off">
-        <div class="as-own-head">Add a link</div>
+        <div class="as-own-head">Add any website</div>
         <div class="as-own-row">
-          <button type="button" class="as-own-icon" id="asAddIcon" title="Add an image" aria-haspopup="menu" aria-expanded="false">
+          <button type="button" class="as-own-icon" id="asAddIcon" title="Change its icon" aria-label="Change its icon" aria-haspopup="menu" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="9.5" r="1.5" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M4.5 16l4.2-3.6 2.8 2.2L15.5 11l4 4.2"/></svg>
           </button>
-          <input id="asUrl" type="text" inputmode="url" placeholder="Add Website Link Here" aria-label="Add Website Link Here">
+          <input id="asUrl" type="text" inputmode="url" placeholder="Paste a link" aria-label="Link">
           <input id="asName" type="text" maxlength="28" placeholder="Name" aria-label="Name">
           <button type="submit" class="btn sm primary" id="asAddBtn" disabled>Add</button>
         </div>
@@ -187,9 +233,17 @@
       </form>
     </div>
     <div class="as-pane" data-pane="widgets" hidden>
-      <div class="as-title">Add a widget</div>
-      <p class="as-sub">Drag a widget by its top bar to move it, and right-click it for its settings.</p>
-      <div class="widget-cards" id="widgetCards"></div>
+      <div class="as-scroll">
+        <div class="aw-bar">
+          <div class="aw-sides" id="widgetSides" role="tablist">
+            <button type="button" role="tab" data-side="here" aria-selected="true">On device</button>
+            <button type="button" role="tab" data-side="more" aria-selected="false">Downloadable</button>
+          </div>
+        </div>
+        <div id="widgetCards"></div>
+        <div id="widgetMore"></div>
+        <div class="as-none" hidden><p></p></div>
+      </div>
     </div>
   </dialog>
 

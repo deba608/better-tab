@@ -1,8 +1,15 @@
+import { cleanBoards, PIC_KEY } from '../js/board-core.js';
+import { cleanContent } from '../js/content-core.js';
+import { cleanMoney } from '../js/money-core.js';
+import { cleanScripts } from '../js/scripts-core.js';
+import { cleanPlan, cleanJournal } from '../js/planner-core.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { isSafeUrl } from '../js/icons.js';
+import { LATER_KEY, cleanLater } from '../js/later.js';
+import { TODO_KEY, cleanTodos } from '../js/todo-core.js';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 
@@ -27,14 +34,19 @@ test('export excludes every streaming service cache and keeps normal settings', 
   assert.deepEqual(JSON.parse(await exported.text()), { betterTab: 1, state: {} });
 });
 
-test('import rewrites the built-in Notes link for the current browser', () => {
+test('import rewrites the built-in app links for the current browser and checks tasks', () => {
   const fn = app.slice(app.indexOf('function checkBackup'), app.indexOf('async function importBackup'));
-  const NOTES_URL = 'moz-extension://test/newtab.html#notes';
+  const BUILTIN_APPS = { notes: { url: 'moz-extension://test/newtab.html#notes' }, todo: { url: 'moz-extension://test/newtab.html#todo' } };
+  const isBuiltin = (a) => Object.hasOwn(BUILTIN_APPS, a.builtin || '');
   const data = { state: { profiles: [{ id: 'only-mode', apps: [
     { id: 'notes', builtin: 'notes', url: 'chrome-extension://old/newtab.html#notes' },
+    { id: 'todo', builtin: 'todo', url: 'chrome-extension://old/newtab.html#todo' },
     { id: 'site', url: 'https://example.com/' },
     { id: 'invalid', url: 'file:///local' },
-  ] }] } };
-  const checked = runInNewContext(fn + 'checkBackup(data);', { data, NOTES_URL, isSafeUrl });
-  assert.deepEqual(Array.from(checked.state.profiles[0].apps, (app) => app.url), [NOTES_URL, 'https://example.com/']);
+    { id: 'made-up', builtin: 'constructor', url: 'javascript:alert(1)' },
+  ] }] }, todos: { remind: true, tasks: [{ id: 'a', text: 'Keep me' }, { id: 'b' }] } };
+  const checked = runInNewContext(fn + 'checkBackup(data);', { data, BUILTIN_APPS, isBuiltin, isSafeUrl, LATER_KEY, cleanLater, TODO_KEY, cleanTodos, PLAN_KEY: 'plan', JOURNAL_KEY: 'journal', cleanPlan, cleanJournal, BOARDS_KEY: 'boards', cleanBoards, PIC_KEY, CONTENT_KEY: 'content', cleanContent, MONEY_KEY: 'money', cleanMoney, SCRIPTS_KEY: 'scripts', cleanScripts });
+  assert.deepEqual(Array.from(checked.state.profiles[0].apps, (app) => app.url), [BUILTIN_APPS.notes.url, BUILTIN_APPS.todo.url, 'https://example.com/']);
+  assert.deepEqual(checked.todos.tasks.map((t) => t.text), ['Keep me']);
+  assert.equal(checked.todos.remind, false);
 });

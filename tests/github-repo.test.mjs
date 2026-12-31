@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   parseRepo, looksLikeToken, safeGitHubUrl, countFromLink, aheadText, AUTH_KEY,
-} from '../js/widgets-github.js';
+} from '../widgets/ghrepo/widget.js';
 
 if (typeof globalThis.addEventListener !== 'function') globalThis.addEventListener = () => {};
 if (typeof globalThis.window === 'undefined') globalThis.window = { addEventListener() {} };

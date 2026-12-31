@@ -1,6 +1,11 @@
-// BetterTab's background service worker.
-//
-// Gmail accounts (js/google-widget.js) asks Gmail's inbox feed which email is signed in at
+import { saveForLater } from './later.js';
+import { TODO_KEY, cleanTodos, remindersBetween, nextReminder, dayName, dateOf } from './todo-core.js';
+import { cleanPlan, eventAlerts } from './planner-core.js';
+import { fmtTime, setClock24 } from './timefmt.js';
+
+// BetterTab's background service worker: Gmail sign-in checks, "Save for later" on right-click,
+// and To-do reminders.
+// Gmail accounts (js/google-accounts.js) asks Gmail's inbox feed which email is signed in at
 // /u/0, /u/1, … until a number isn't signed in. For that last number Gmail answers with an
 // old-style "sign in required" (HTTP Basic auth), and when a page makes the request the browser
 // pops up a Username / Password box over the new tab. Requests made here, in the background,
@@ -45,3 +50,93 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   readGmailSlot(Number(msg.u) | 0).then(reply);
   return true; // reply comes later
 });
+
+/* ---------- "Save for later" in the right-click menu (Settings → Top bar) ---------- */
+
+const SAVE_PAGE = 'later-page', SAVE_LINK = 'later-link';
+const WEB = ['http://*/*', 'https://*/*'];
+const menuWanted = (state) => state?.settings?.laterMenu !== false; // on until it's turned off
+
+let menuWork = Promise.resolve(); // one rebuild at a time, or two could add the same item twice
+function buildMenu() {
+  menuWork = menuWork.then(async () => {
+    const { state } = await chrome.storage.local.get('state');
+    await chrome.contextMenus.removeAll();
+    if (!menuWanted(state)) return;
+    chrome.contextMenus.create({ id: SAVE_PAGE, title: 'Save page for later', contexts: ['page'], documentUrlPatterns: WEB });
+    chrome.contextMenus.create({ id: SAVE_LINK, title: 'Save link for later', contexts: ['link'], targetUrlPatterns: WEB });
+  }).catch(() => {}); // the next rebuild tries again
+}
+chrome.runtime.onInstalled.addListener(buildMenu);
+chrome.runtime.onStartup.addListener(buildMenu);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.state && menuWanted(changes.state.oldValue) !== menuWanted(changes.state.newValue)) buildMenu();
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === SAVE_LINK) saveForLater([{ url: info.linkUrl, title: info.selectionText || info.linkUrl }]);
+  else if (info.menuItemId === SAVE_PAGE) saveForLater([{ url: info.pageUrl, title: tab?.title }]);
+});
+
+/* ---------- To-do reminders (switched on in the To-do app, which asks for notifications) ---------- */
+
+const REMINDER = 'todo-reminder', REMINDED = 'todo-reminded'; // the alarm, and when reminders were last checked
+
+// Announces tasks whose time has come since the last check, then sets one alarm for the next.
+// Times that passed while the browser was closed are caught up when it starts.
+let reminding = Promise.resolve();
+function remind() {
+  reminding = reminding.then(async () => {
+    const got = await chrome.storage.local.get([TODO_KEY, REMINDED, 'state']);
+    const data = cleanTodos(got[TODO_KEY]), now = Date.now();
+    await chrome.alarms.clear(REMINDER);
+    if (!data.remind || !(await chrome.permissions.contains({ permissions: ['notifications'] }))) {
+      if (got[REMINDED]) await chrome.storage.local.remove(REMINDED);
+      return;
+    }
+    const due = remindersBetween(data, got[REMINDED] || now, now);
+    await chrome.storage.local.set({ [REMINDED]: now });
+    const next = nextReminder(data, now);
+    if (Number.isFinite(next)) await chrome.alarms.create(REMINDER, { when: next });
+    setClock24(got.state?.settings?.clock24);
+    const show = (id, title, message) => chrome.notifications.create(`todo:${id}`, { type: 'basic', iconUrl: chrome.runtime.getURL('assets/icon128.png'), title, message });
+    for (const t of due.slice(0, 3)) await show(t.id, t.text, `${dayName(t.due)}, ${fmtTime(dateOf(t.due, t.time))}`);
+    if (due.length > 3) await show('more', `${due.length - 3} more tasks are due`, 'Open To-do to see them');
+  }).catch(() => {}); // the next change or start tries again
+}
+chrome.runtime.onInstalled.addListener(remind);
+chrome.runtime.onStartup.addListener(remind);
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === REMINDER) remind(); });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[TODO_KEY]) remind(); });
+
+/* ---------- Reminders of the planner's own events (switched on in the planner's Settings) ---------- */
+const EVENT = 'plan-reminder', TOLD = 'plan-reminded';
+let telling = Promise.resolve();
+function tellEvents() {
+  telling = telling.then(async () => {
+    const got = await chrome.storage.local.get(['plan', TOLD, 'state']), data = cleanPlan(got.plan), now = Date.now();
+    await chrome.alarms.clear(EVENT);
+    if (data.remind === null || !(await chrome.permissions.contains({ permissions: ['notifications'] }))) {
+      if (got[TOLD]) await chrome.storage.local.remove(TOLD);
+      return;
+    }
+    const { due, next } = eventAlerts(data, got[TOLD] || now, now);
+    await chrome.storage.local.set({ [TOLD]: now });
+    if (Number.isFinite(next)) await chrome.alarms.create(EVENT, { when: next });
+    setClock24(got.state?.settings?.clock24);
+    for (const e of due.slice(0, 4)) await chrome.notifications.create(`plan:${e.id}:${e.day}`, { type: 'basic', iconUrl: chrome.runtime.getURL('assets/icon128.png'), title: e.title, message: `${dayName(e.day)}, ${fmtTime(dateOf(e.day, e.time))}` });
+  }).catch(() => {});
+}
+chrome.runtime.onInstalled.addListener(tellEvents);
+chrome.runtime.onStartup.addListener(tellEvents);
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === EVENT) tellEvents(); });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.plan) tellEvents(); });
+
+function openFromReminder(id) {
+  if (!/^(todo|plan):/.test(id)) return;
+  chrome.notifications.clear(id);
+  chrome.tabs.create({ url: chrome.runtime.getURL(id.startsWith('plan') ? 'newtab.html' : 'newtab.html#todo') });
+}
+// chrome.notifications is only there once it's allowed, which can be while this worker is running.
+const hearClicks = () => { if (!chrome.notifications?.onClicked.hasListener(openFromReminder)) chrome.notifications?.onClicked.addListener(openFromReminder); };
+hearClicks();
+chrome.permissions.onAdded.addListener(hearClicks);

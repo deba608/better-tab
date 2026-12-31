@@ -1,6 +1,6 @@
 // Floating widgets: drag anywhere, snap and stack along the left and right edges.
 //
-// To add a widget type, add an entry to WIDGET_TYPES:
+// To add a widget, make a folder for it in widgets/ (widgets/README.md has the steps). Its widget.js says:
 //   name, description, icon (svg), create() → initial data, mount(body, widget, api),
 //   optional size: one of WIDGET_SIZES (otherwise 2×4),
 //   optional sizes: the sizes it makes sense in, e.g. ['2x2', '4x2'] (otherwise all but the tall 2×4),
@@ -8,20 +8,20 @@
 //   optional settings(widget) → extra rows for the widget's gear menu, each one of
 //     { label, get(), set(v) }                 a toggle
 //     { label, text: true, get(), set(v) }     a text field
+//     { label, select: [[value, label]], … }   a drop-down, for choices that can grow long
 //     { label, run() }                         a button (closes the menu)
 // Every widget uses the same four sizes on one grid. Do not invent a new width.
 //   2×2 small square, 2×4 wide (4 cells across, 2 down), 4×4 large square, 6×4 extra wide.
 // 8×4 would cover the clock on a laptop, so the widest is 6×4.
 // A 2×2 is about a fifth of the window's height, and the gap is a tenth of that.
-// Widgets snap to the grid unless "Move widgets freely" is on in Settings.
-// api: { save(), setCount(text), settings(), apps }
-import { uiConfirm } from './ui-dialog.js';
-import * as P from './pinterest.js';
-import { extraWidgets } from './widgets-more.js';
-import { teamWidgets } from './team-widgets.js';
-import { googleWidgets } from './google-widget.js';
-import { githubRepoWidget } from './widgets-github.js';
-import { fmtTime, use24 } from './timefmt.js';
+// Widgets snap to the grid unless "Move widgets freely" is on in Settings. Moved freely, a widget can
+// be any size between its smallest and largest (the curved line at its corner while Appearance is open)
+// and the last one moved is on top. Switching between the two starts from where the widgets are.
+// api: { save(), setCount(text), settings(), apps, sample }
+//   sample: only in the Add screen's previews. Draw it instead of loading anything (widget-previews.js).
+import { builtIn } from '../widgets/index.js';
+import { useTypes } from './widget-store.js';
+import { CHEVRON, openMenu as openChoices, closePop } from './todo-pop.js';
 import { tidyHints } from './settings-ui.js';
 
 // Widgets have no name heading unless their type asks for one (showName: true, e.g. To-do).
@@ -45,12 +45,24 @@ const FULL_TEXT = 'Widget space is full. Remove a widget to add another';
 const cellCount = (w) => { const [a, d] = CELLS[w.size] || CELLS['4x2']; return a * d; };
 const usedCells = (list, except) => list.reduce((n, x) => n + (x === except ? 0 : cellCount(x)), 0);
 // The sizes a widget type offers (optional `sizes` on its entry), in WIDGET_SIZES order.
-const sizesOf = (type) => WIDGET_SIZES.filter(([id]) => (WIDGET_TYPES[type]?.sizes ? WIDGET_TYPES[type].sizes.includes(id) : id !== '2x4'));
+export const sizesOf = (type) => WIDGET_SIZES.filter(([id]) => (WIDGET_TYPES[type]?.sizes ? WIDGET_TYPES[type].sizes.includes(id) : id !== '2x4'));
+// Sizes set by hand in free mode: w.free = { w, h, size }, in grid cells (2.5 is two and a half cells),
+// so they shrink and grow with the window like the fixed sizes do. `size` is the fixed size whose layout
+// it uses; when w.size changes any other way (the Size menu, a folder growing), the hand-set size is dropped.
+const NEARLY = 0.85; // a widget takes on a fixed size's layout once it's nearly that big
+const freeSize = (w) => {
+  const f = w.free;
+  return f && f.size === w.size && [f.w, f.h].every((n) => Number.isFinite(n) && n >= 1 && n <= 6) ? f : null;
+};
 function applySize(w) {
   if (LEGACY_SIZE[w.size]) w.size = LEGACY_SIZE[w.size];
   // Before sizes read columns × rows, "2x4" meant the wide size; those become 4x2 once.
   if (!w.sz) { if (w.size === '2x4') w.size = '4x2'; w.sz = 2; }
   if (!sizesOf(w.type).some(([id]) => id === w.size)) w.size = WIDGET_TYPES[w.type]?.size || sizesOf(w.type)[0][0];
+  if (w.free && typeof w.free === 'object') { // never past the widget's smallest and largest fixed sizes
+    const ids = sizesOf(w.type).map(([id]) => CELLS[id]);
+    ['w', 'h'].forEach((k, i) => { w.free[k] = Math.min(Math.max(w.free[k], Math.min(...ids.map((c) => c[i]))), Math.max(...ids.map((c) => c[i]))); });
+  }
   delete w.shape; // every widget is the soft shape now
   delete w.hideButtons; // settings live in the right-click menu
   return w.size;
@@ -58,10 +70,13 @@ function applySize(w) {
 
 // Themes: a widget's own look, always called "Default" (optional `theme: {}` on its type, styled with
 // .widget.type-<id>.theme-own) and then Glass, Dark and Clear (`noClear: true` drops Clear).
+// Or a type names its own, first one first: `themes: [['own', 'Dark'], ['white', 'White']]`, styled with .bg-white.
+// `look: (w) => rows` adds rows of its own to Appearance, such as an accent colour.
 function themesOf(type) {
+  if (type.themes) return type.themes;
   return [...(type.theme ? [['own', 'Default']] : []), ['glass', 'Glass'], ['dark', 'Dark'], ...(type.noClear ? [] : [['clear', 'Clear']])];
 }
-function lookOf(w) {
+export function lookOf(w) {
   const type = WIDGET_TYPES[w.type];
   const ok = themesOf(type).map(([id]) => id);
   return ok.includes(w.bg) ? w.bg : ok[0];
@@ -69,964 +84,18 @@ function lookOf(w) {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const ICONS = {
-  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.3 2.3 4.7-4.9"/></svg>',
-  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.5 5.2 3.5 8.5s-1.1 6.2-3.5 8.5c-2.4-2.3-3.5-5.2-3.5-8.5s1.1-6.2 3.5-8.5z"/></svg>',
-  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6"/><path d="M8.5 3.5h7l-1 6 3 3v2.5h-11V12.5l3-3z"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg>',
-  star: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></svg>',
-  sun: '<svg viewBox="0 0 24 24" width="14" height="14"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></g></svg>',
-  moon: '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
-  up: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 15l6-6 6 6"/></svg>',
-  x: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>',
-  grip: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg>',
-};
-
 /* ---------------- widget types ---------------- */
-
-const HERE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const MAX_CITIES = 4;
-
-export const WIDGET_TYPES = {
-  /* ---------- to-do ---------- */
-  todo: {
-    showName: true, // the one widget with a title
-    name: 'To-do',
-    description: 'A checklist. Add it again for another list.',
-    icon: ICONS.todo,
-    size: '2x2', // new ones start small
-    sizes: ['2x2', '2x4', '4x2', '4x4'],
-    theme: {}, // its own look ("Default"): white
-    create: () => ({ items: [], title: 'To-do' }),
-    mount(body, w, api) {
-      const d = w.data;
-      if (d.hideDone) { d.completed = 'hide'; delete d.hideDone; } // older setting
-      if (d.completed === 'hide') d.completed = 'remove';
-      if (d.completed === 'stay') d.completed = 'bottom';
-      if (!d.title) d.title = 'To-do';
-      const widget = body.closest('.widget');
-      widget.classList.add('todo-widget');
-      const name = widget.querySelector('.w-name');
-      name.contentEditable = 'true';
-      name.spellcheck = false;
-      name.title = 'Click to rename';
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
-      name.addEventListener('blur', () => {
-        const v = name.textContent.replace(/\s+/g, ' ').trim().slice(0, 32) || 'To-do';
-        name.textContent = v;
-        if (v !== d.title) { d.title = v; api.save(); }
-      });
-      // Shows on hover, and always while the list is empty. While adding, it's the tick that saves.
-      const PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>';
-      const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
-      const plus = document.createElement('button');
-      plus.type = 'button';
-      plus.className = 'todo-fab';
-      widget.append(plus);
-      body.innerHTML = `
-        <div class="todo-progress" hidden><span></span></div>
-        <div class="todo-scroll">
-          <ul class="todo-list"></ul>
-          <form class="todo-add" hidden><input type="text" placeholder="New task" maxlength="120" aria-label="New task"></form>
-        </div>`;
-      const scroller = body.querySelector('.todo-scroll');
-      const list = body.querySelector('.todo-list');
-      const form = body.querySelector('.todo-add');
-      const input = form.querySelector('input');
-      const progress = body.querySelector('.todo-progress');
-      const items = () => (d.items = d.items || []);
-      const removeDone = () => d.completed === 'remove';
-      let dragId = null;
-
-      // Starred first, then the list's own order; finished tasks sink to the bottom.
-      function visible() {
-        const rank = (x) => (x.done ? 2 : 0) + (x.star && !x.done && d.starFirst !== false ? -1 : 0);
-        return items().map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((p) => p[0]);
-      }
-      const commit = () => { api.save(); draw(); };
-      // A finished task is crossed off first, then sinks or goes away.
-      function toggle(li, it) {
-        it.done = !it.done;
-        api.save();
-        li.classList.toggle('done', it.done);
-        clearTimeout(li.settle);
-        li.settle = setTimeout(() => {
-          if (it.done && removeDone()) { d.items = items().filter((x) => x !== it); commit(); } else draw();
-        }, it.done ? 320 : 0); // a moment to see the tick, then it sinks
-      }
-
-      function draw() {
-        list.innerHTML = '';
-        const shown = visible();
-        for (const it of shown) {
-          const li = document.createElement('li');
-          li.className = 'todo-item' + (it.done ? ' done' : '') + (it.star ? ' starred' : '');
-          li.draggable = true;
-          li.innerHTML = `<span class="todo-check" aria-hidden="true"></span><span class="todo-text"></span><button type="button" class="todo-star" aria-pressed="${!!it.star}" aria-label="${it.star ? 'Unstar task' : 'Star task'}">${ICONS.star}</button><button type="button" class="todo-del" aria-label="Delete task">${ICONS.x}</button>`;
-          li.setAttribute('role', 'checkbox');
-          li.setAttribute('aria-checked', String(!!it.done));
-          li.tabIndex = 0;
-          const text = li.querySelector('.todo-text');
-          text.textContent = it.text;
-          text.title = it.text + ' · Double-click to edit';
-          // One click ticks it straight away. A double-click on the text edits it instead
-          // (and takes back the tick its first click made).
-          li.addEventListener('click', (e) => {
-            if (e.target.closest('button, input')) return;
-            if (e.detail > 1) return;
-            toggle(li, it);
-          });
-          li.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && e.target === li) { e.preventDefault(); toggle(li, it); } });
-          li.querySelector('.todo-star').addEventListener('click', () => { it.star = !it.star; commit(); });
-          li.querySelector('.todo-del').addEventListener('click', () => { d.items = items().filter((x) => x !== it); commit(); });
-          text.addEventListener('dblclick', () => {
-            clearTimeout(li.settle);
-            it.done = !it.done; // undo the first click's tick
-            api.save();
-            li.classList.toggle('done', it.done);
-            edit(li, it);
-          });
-          // drag to reorder
-          li.addEventListener('dragstart', (e) => { dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.text); li.classList.add('dragging'); });
-          li.addEventListener('dragend', () => { dragId = null; draw(); });
-          li.addEventListener('dragover', (e) => {
-            if (!dragId || dragId === it.id) return;
-            e.preventDefault();
-            const r = li.getBoundingClientRect();
-            list.querySelectorAll('.drop-above,.drop-below').forEach((x) => x.classList.remove('drop-above', 'drop-below'));
-            li.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-above' : 'drop-below');
-          });
-          li.addEventListener('drop', (e) => {
-            if (!dragId) return;
-            e.preventDefault();
-            const arr = items();
-            const [moved] = arr.splice(arr.findIndex((x) => x.id === dragId), 1);
-            arr.splice(arr.indexOf(it) + (li.classList.contains('drop-below') ? 1 : 0), 0, moved);
-            api.save();
-          });
-          list.append(li);
-        }
-        const total = items().length, done = items().filter((x) => x.done).length;
-        api.setCount(!d.count || !total ? '' : done === total ? 'All done' : `${total - done} left`);
-        list.hidden = !shown.length;
-        widget.classList.toggle('todo-empty', !total);
-        progress.hidden = !d.progress || !total;
-        progress.firstElementChild.style.width = total ? `${(done / total) * 100}%` : '0';
-        requestAnimationFrame(fit);
-      }
-
-      // When the tasks don't fit, the list scrolls and stops halfway through a row, so it's
-      // clear there's more. The space after the last row keeps it clear of the corner button.
-      function fit() {
-        const top = scroller.scrollTop;
-        scroller.classList.remove('scrolls');
-        scroller.style.height = '';
-        const content = list.offsetHeight + (form.hidden ? 0 : form.offsetHeight + 4);
-        const avail = scroller.clientHeight;
-        const row = list.firstElementChild?.offsetHeight;
-        if (content > avail + 1 && row) {
-          scroller.classList.add('scrolls');
-          scroller.style.height = (Math.max(1, Math.floor((avail - row / 2) / row)) + 0.5) * row + 'px';
-        }
-        scroller.scrollTop = top;
-      }
-      new ResizeObserver(() => fit()).observe(body);
-
-      function setAdding(on) {
-        form.hidden = !on;
-        widget.classList.toggle('adding', on);
-        plus.innerHTML = on ? TICK : PLUS;
-        plus.title = on ? 'Save task' : 'Add a task';
-        plus.setAttribute('aria-label', plus.title);
-        fit();
-      }
-      setAdding(false);
-
-      function edit(li, it) {
-        const text = li.querySelector('.todo-text');
-        const field = document.createElement('input');
-        field.className = 'todo-edit';
-        field.value = it.text;
-        field.maxLength = 120;
-        field.setAttribute('aria-label', 'Edit task');
-        li.draggable = false;
-        text.replaceWith(field);
-        field.focus();
-        field.select();
-        let over = false;
-        const finish = (keep) => {
-          if (over) return;
-          over = true;
-          const v = field.value.trim();
-          if (keep) { if (v) it.text = v; else d.items = items().filter((x) => x !== it); api.save(); }
-          draw();
-        };
-        field.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-          if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
-        });
-        field.addEventListener('blur', () => finish(true));
-      }
-
-      const reveal = () => requestAnimationFrame(() => { scroller.scrollTop = scroller.scrollHeight; });
-      plus.addEventListener('pointerdown', (e) => { if (!form.hidden) e.preventDefault(); }); // keep typing focus
-      plus.addEventListener('click', () => {
-        if (form.hidden) { setAdding(true); input.focus(); reveal(); return; }
-        if (input.value.trim()) form.requestSubmit();
-        else setAdding(false);
-      });
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = input.value.trim();
-        if (!text) return;
-        const it = { id: uid(), text, done: false };
-        if (d.newOnTop) items().unshift(it); else items().push(it);
-        input.value = '';
-        commit();
-        input.focus();
-        reveal();
-      });
-      input.addEventListener('blur', () => { if (!input.value.trim()) setAdding(false); });
-      input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = ''; setAdding(false); input.blur(); } });
-      draw();
-    },
-    chips: (w) => [
-      { label: 'Tasks left', title: 'How many are left, next to the title', get: () => !!w.data.count, set: (v) => { w.data.count = v; } },
-      { label: 'Progress bar', get: () => !!w.data.progress, set: (v) => { w.data.progress = v; } },
-    ],
-    settings: (w) => [
-      { label: 'List name', text: true, max: 32, placeholder: 'To-do', get: () => w.data.title, set: (v) => { w.data.title = v || 'To-do'; } },
-      { label: 'New tasks go', choice: [['top', 'Top'], ['bottom', 'Bottom']], get: () => (w.data.newOnTop ? 'top' : 'bottom'), set: (v) => { w.data.newOnTop = v === 'top'; } },
-      { label: 'Done tasks', hint: 'Click a task to finish it', choice: [['bottom', 'Sink'], ['remove', 'Remove']], get: () => (w.data.completed === 'remove' ? 'remove' : 'bottom'), set: (v) => { w.data.completed = v; } },
-      { label: 'Starred tasks first', get: () => w.data.starFirst !== false, set: (v) => { w.data.starFirst = v; } },
-      {
-        actions: [
-          { label: 'Clear done', disabled: () => !(w.data.items || []).some((x) => x.done), run: () => { w.data.items = w.data.items.filter((x) => !x.done); } },
-          {
-            label: 'Delete all…', danger: true, disabled: () => !(w.data.items || []).length,
-            run: async () => {
-              const n = w.data.items.length;
-              if (await uiConfirm({ title: 'Delete all tasks?', message: `All ${n} task${n === 1 ? '' : 's'} in this list are deleted.`, confirmLabel: 'Delete all', danger: true })) w.data.items = [];
-            },
-          },
-        ],
-      },
-    ],
-  },
-
-  /* ---------- world clock ---------- */
-  worldclock: {
-    name: 'World clock',
-    description: 'Times for up to 4 cities. One city gets a big clock with a day line.',
-    icon: ICONS.clock,
-    hideName: true, // the cities say what it is
-    theme: {}, // its own look ("Default"): white card, dark type, a red "now" marker
-    size: '2x2', // new ones start small
-    sizes: ['2x2', '2x4', '4x2', '4x4'],
-    create: () => ({ clocks: [{ tz: 'America/New_York' }] }),
-    mount(body, w, api) {
-      const d = migrateClock(w.data);
-      body.innerHTML = '<ul class="wcx-list"></ul><div class="wc-empty" hidden>No cities yet. <button type="button">Choose cities</button></div>';
-      const list = body.querySelector('.wcx-list');
-      const empty = body.querySelector('.wc-empty');
-      empty.querySelector('button').addEventListener('click', () => api.openSettings?.());
-      const rows = () => [...(d.local ? [{ tz: HERE_TZ, label: 'My time', here: true }] : []), ...d.clocks];
-      const TICKS = '<div class="wcx-ticks" aria-hidden="true"><span>12</span><span>6</span><span>12</span><span>6</span><span>12</span></div>';
-
-      function draw() {
-        list.innerHTML = '';
-        const n = rows().length;
-        // One city: the big clock with a day line. More: a stack of rows, each with its own day bar.
-        const solo = n === 1;
-        list.className = 'wcx-list' + (solo ? ' solo' : ' stack') + (!solo && d.layout === 'grid' ? ' grid' : '');
-        for (const c of rows()) {
-          const li = document.createElement('li');
-          li.className = 'wcx-item' + (c.here ? ' here' : '');
-          li.dataset.tz = c.tz;
-          li.innerHTML = '<div class="wcx-place"><span class="wcx-city"></span><span class="wcx-meta"></span></div>'
-            + '<div class="wcx-clock"><span class="wcx-time"></span><span class="wcx-ampm"></span></div>'
-            + `<div class="wcx-day"><div class="wcx-track"><i class="wcx-dot"></i></div>${solo ? TICKS : ''}</div>`
-            + (solo ? '<div class="wcx-now" aria-hidden="true"><i></i></div>' : '');
-          li.querySelector('.wcx-city').textContent = c.label || cityOf(c.tz);
-          list.append(li);
-        }
-        const across = w.size === '2x2' || w.size === '2x4' ? 1 : 2;
-        const cols = !solo && d.layout === 'grid' ? Math.min(across, n) : 1;
-        list.style.setProperty('--cols', String(cols));
-        list.style.setProperty('--rows', String(Math.max(1, Math.ceil(n / cols)))); // text scales to fit the rows
-        list.hidden = !n;
-        empty.hidden = !!n;
-        api.setCount('');
-        tick();
-      }
-
-      const gmt = (raw) => {
-        const min = Math.round(raw / 15) * 15; // offsets are whole quarter hours
-        if (!min) return 'GMT';
-        const h = Math.floor(Math.abs(min) / 60), m = Math.abs(min) % 60;
-        return `GMT${min > 0 ? '+' : '−'}${h}${m ? ':' + String(m).padStart(2, '0') : ''}`;
-      };
-
-      function tick() {
-        const now = new Date();
-        const h12 = d.format === '12' ? true : d.format === '24' ? false : !use24();
-        const here = offsetMin(now, HERE_TZ);
-        for (const li of list.children) {
-          const tz = li.dataset.tz;
-          const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: d.seconds ? '2-digit' : undefined, hour12: h12 }).formatToParts(now);
-          li.querySelector('.wcx-time').textContent = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
-          li.querySelector('.wcx-ampm').textContent = parts.find((p) => p.type === 'dayPeriod')?.value || '';
-          const hm = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now);
-          const hour = +hm.find((p) => p.type === 'hour').value, minute = +hm.find((p) => p.type === 'minute').value;
-          li.style.setProperty('--t', String((hour * 60 + minute) / 1440)); // where now sits on the day line
-          li.classList.toggle('off', !!d.workHours && (hour < 9 || hour >= 18));
-          const meta = [gmt(offsetMin(now, tz))];
-          const dd = dayDiff(now, tz);
-          if (d.date) meta.push(now.toLocaleDateString([], { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }));
-          if (!li.classList.contains('here') && d.diff !== false) {
-            const m = offsetMin(now, tz) - here;
-            if (m) meta.push(`${m > 0 ? '+' : '−'}${fmtHrs(Math.abs(m))}`);
-          }
-          if (!d.date && dd) meta.push(dd > 0 ? 'Tomorrow' : 'Yesterday');
-          if (d.workHours && (hour < 9 || hour >= 18)) meta.push('Off hours');
-          li.querySelector('.wcx-meta').textContent = meta.join(' · ');
-        }
-      }
-
-      draw();
-      const timer = setInterval(() => { if (!body.isConnected) clearInterval(timer); else tick(); }, d.seconds ? 1000 : 10000);
-    },
-    chips: (w) => {
-      const d = migrateClock(w.data);
-      return [
-        { label: 'My time', title: 'Your own time zone, first', get: () => !!d.local, set: (v) => { d.local = v; } },
-        { label: 'Date', get: () => !!d.date, set: (v) => { d.date = v; } },
-        { label: 'Seconds', get: () => !!d.seconds, set: (v) => { d.seconds = v; } },
-        { label: 'Difference', title: 'How far ahead or behind you', get: () => d.diff !== false, set: (v) => { d.diff = v; } },
-        { label: 'Off hours', title: 'Dim cities outside 9 am – 6 pm their time', get: () => !!d.workHours, set: (v) => { d.workHours = v; } },
-      ];
-    },
-    settings: (w) => {
-      const d = migrateClock(w.data);
-      return [
-        { label: 'Cities', hint: 'Rename a city by typing over it', custom: (box, changed) => cityEditor(box, d, changed) },
-        { label: 'Layout', choice: [['list', 'Stack'], ['grid', 'Grid']], hint: 'With two or more cities', get: () => d.layout || 'list', set: (v) => { d.layout = v; } },
-        { label: 'Time format', hint: 'Auto follows the main clock', choice: [['auto', 'Auto'], ['12', '12h'], ['24', '24h']], get: () => d.format || 'auto', set: (v) => { d.format = v; } },
-      ];
-    },
-  },
-
-  /* ---------- app folder ---------- */
-  // Two layouts (Settings → Layout):
-  //   Expanded: grows on its own: 2×2 holds 4 apps, then 4×2, 4×4.
-  //   Compact:  always 2×2. Three apps and a "More" tile that opens the whole folder in a popup
-  //             (with Add there). With three apps or fewer, the last tile is Add instead.
-  folder: {
-    name: 'App folder',
-    description: 'Shortcuts to your apps, grouped in a folder. They stay on the bar too.',
-    icon: ICONS.folder,
-    size: '2x2',
-    sizes: ['2x2', '2x4', '4x2', '4x4'],
-    dynamicSize: true,
-    hideName: true, // the icons say what it is
-    create: () => ({ ids: [] }),
-    mount(body, w, api) {
-      const d = w.data;
-      body.innerHTML = '<div class="fd-grid"></div>';
-      const grid = body.querySelector('.fd-grid');
-      const all = () => api.apps?.all() || [];
-      // Drop ids of apps that were deleted since.
-      // Apps this mode has (a folder moved from another mode keeps the others for when it goes back).
-      const mine = () => (d.ids || []).filter((id) => all().some((a) => a.id === id));
-      const appIcon = (app) => { const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.dataset.appIcon = app.id; img.src = api.apps.icon(app); return img; };
-      const changed = () => { api.save(); api.apps.changed(); draw(); };
-      const compact = () => !!d.compact;
-      let dragId = null;
-
-      function put(id) {
-        if (!id || mine().includes(id) || !all().some((a) => a.id === id)) return;
-        d.ids = d.ids || [];
-        const before = w.size;
-        if (!compact() && !api.fitFolder?.(mine().length + 1)) return; // grows if needed; refuses when there's no room
-        d.ids.push(id);
-        api.save();
-        api.apps.changed();
-        if (w.size !== before) api.refresh?.(); // rebuild so the widget's size class updates
-        else draw();
-      }
-      // One app tile: icon, name, an × to take it out, and drag to reorder.
-      function tile(id, list = grid) {
-          const app = all().find((a) => a.id === id);
-          const a = document.createElement('a');
-          a.className = 'fd-app';
-          a.href = app.url;
-          a.title = app.name;
-          if (d.newTab) { a.target = '_blank'; a.rel = 'noopener'; }
-          a.append(appIcon(app));
-          a.insertAdjacentHTML('beforeend', `<span class="fd-name"></span><button type="button" class="fd-out" title="Remove from folder">${ICONS.x}</button>`);
-          a.querySelector('.fd-name').textContent = app.name;
-          const out = a.querySelector('.fd-out');
-          out.setAttribute('aria-label', `Remove ${app.name} from this folder`);
-          out.addEventListener('click', (e) => {
-            e.preventDefault(); e.stopPropagation();
-            d.ids = (d.ids || []).filter((x) => x !== id);
-            changed();
-          });
-          // drag to reorder inside the folder
-          a.addEventListener('dragstart', (e) => { dragId = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/uri-list', app.url); a.classList.add('dragging'); });
-          a.addEventListener('dragend', () => { dragId = null; draw(); });
-          a.addEventListener('dragover', (e) => {
-            if (!dragId || dragId === id) return;
-            e.preventDefault();
-            const r = a.getBoundingClientRect();
-            grid.querySelectorAll('.drop-before,.drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
-            a.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
-          });
-          a.addEventListener('drop', (e) => {
-            if (!dragId) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const ids = mine().filter((x) => x !== dragId);
-            ids.splice(ids.indexOf(id) + (a.classList.contains('drop-after') ? 1 : 0), 0, dragId);
-            d.ids = ids;
-            api.save();
-            if (list !== grid) { draw(); pop?.redraw(); }
-          });
-          return a;
-      }
-      const addTile = (onClick) => {
-        const add = document.createElement('button');
-        add.type = 'button';
-        add.className = 'fd-app fd-add';
-        add.setAttribute('aria-label', 'Add apps');
-        add.innerHTML = '<span class="fd-plus" aria-hidden="true">+</span><span class="fd-name">Add</span>';
-        add.addEventListener('click', onClick);
-        return add;
-      };
-      let pop = null; // the open "More" popup, if any
-
-      function draw() {
-        grid.innerHTML = '';
-        const ids = mine(), n = ids.length;
-        grid.className = `fd-grid icon-${d.size || 'm'}` + (d.hideNames ? ' no-names' : '');
-        if (compact()) {
-          // Three apps, then More (the rest are in the popup) or Add when there's room.
-          const more = n > 3;
-          for (const id of ids.slice(0, more ? 3 : n)) grid.append(tile(id));
-          if (more) grid.append(moreTile(ids.slice(3)));
-          else grid.append(addTile(() => api.openPicker?.()));
-          grid.style.setProperty('--cols', '2');
-          grid.style.setProperty('--rows', '2');
-        } else {
-          for (const id of ids) grid.append(tile(id));
-          // + while there's a free slot. When full, Add app is on right-click.
-          if (n < (api.folderCap?.(w.size) ?? 4)) grid.append(addTile(() => api.openPicker?.()));
-          grid.style.setProperty('--cols', String(api.folderCols?.(w.size) ?? 2));
-          grid.style.setProperty('--rows', String(api.folderRows?.(w.size) ?? 2));
-        }
-        api.setCount(n ? `${n} app${n === 1 ? '' : 's'}` : '');
-      }
-      // "More": a tiny preview of the next apps; opens the whole folder.
-      function moreTile(rest) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'fd-app fd-more';
-        b.setAttribute('aria-label', `Show all ${mine().length} apps`);
-        b.setAttribute('aria-haspopup', 'dialog');
-        b.innerHTML = '<span class="fd-mini" aria-hidden="true"></span><span class="fd-name"></span>';
-        b.querySelector('.fd-name').textContent = `+${rest.length} more`;
-        const mini = b.querySelector('.fd-mini');
-        for (const id of rest.slice(0, 4)) { const app = all().find((a) => a.id === id); if (app) mini.append(appIcon(app)); }
-        b.addEventListener('click', () => openPop());
-        return b;
-      }
-
-      // The whole folder in a popup that grows out of the widget, in the widget's own look.
-      function openPop() {
-        const cardEl = card();
-        if (!cardEl || pop) return;
-        const el = document.createElement('div');
-        el.className = 'fd-pop ' + [...cardEl.classList].filter((c) => c.startsWith('bg-') || c === 'theme-own').join(' ');
-        el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', d.title || 'App folder');
-        el.innerHTML = '<div class="fd-pop-head"><span class="fd-pop-title"></span><span class="fd-pop-count"></span></div><div class="fd-grid fd-pop-grid"></div>';
-        el.querySelector('.fd-pop-title').textContent = d.title || 'App folder';
-        const list = el.querySelector('.fd-pop-grid');
-        document.body.append(el);
-        const redraw = () => {
-          const ids = mine();
-          list.className = `fd-grid fd-pop-grid icon-${d.size || 'm'}` + (d.hideNames ? ' no-names' : '');
-          list.replaceChildren(...ids.map((id) => tile(id, list)), addTile(() => { closePop(); api.openPicker?.(); }));
-          const k = ids.length + 1, cols = k <= 4 ? 2 : k <= 9 ? 3 : 4, rows = Math.ceil(k / cols);
-          list.style.setProperty('--cols', cols);
-          list.style.setProperty('--rows', rows);
-          el.style.setProperty('--cols', cols);
-          el.style.setProperty('--rows', rows);
-          el.querySelector('.fd-pop-count').textContent = `${ids.length} app${ids.length === 1 ? '' : 's'}`;
-          place();
-        };
-        // Centred on the widget, kept on screen.
-        const place = () => {
-          const r = cardEl.getBoundingClientRect(), pw = el.offsetWidth, ph = el.offsetHeight;
-          el.style.left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, innerWidth - pw - 8)) + 'px';
-          el.style.top = Math.max(8, Math.min(r.top + r.height / 2 - ph / 2, innerHeight - ph - 8)) + 'px';
-        };
-        // Grows out of the widget's own box (and shrinks back into it).
-        const fromCard = () => {
-          const r = cardEl.getBoundingClientRect(), p = el.getBoundingClientRect();
-          return `translate(${r.left - p.left}px, ${r.top - p.top}px) scale(${r.width / p.width}, ${r.height / p.height})`;
-        };
-        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const onDown = (e) => { if (!el.contains(e.target) && !cardEl.contains(e.target)) closePop(); };
-        const onKey = (e) => { if (e.key === 'Escape') closePop(); };
-        function closePop() {
-          if (!pop) return;
-          pop = null;
-          document.removeEventListener('pointerdown', onDown, true);
-          document.removeEventListener('keydown', onKey);
-          const done = () => { el.remove(); cardEl.classList.remove('fd-popped'); };
-          if (still) return done();
-          el.animate([{ transform: 'none', opacity: 1 }, { transform: fromCard(), opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(done, done);
-        }
-        pop = { redraw, close: closePop };
-        redraw();
-        cardEl.classList.add('fd-popped'); // the widget's own tiles step back while the popup is open
-        if (!still) el.animate([{ transform: fromCard(), opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.9,.25,1)' });
-        list.addEventListener('click', (e) => { if (e.target.closest('a.fd-app') && !e.target.closest('.fd-out')) closePop(); });
-        list.addEventListener('click', (e) => { if (e.target.closest('.fd-out')) setTimeout(() => { draw(); pop?.redraw(); }, 0); });
-        setTimeout(() => { document.addEventListener('pointerdown', onDown, true); document.addEventListener('keydown', onKey); }, 0);
-        list.querySelector('.fd-app')?.focus({ preventScroll: true });
-      }
-
-      // Drag an app from the bar onto the folder.
-      const card = () => body.closest('.widget');
-      body.addEventListener('dragover', (e) => {
-        if (!e.dataTransfer.types.includes('application/x-app-id')) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        card()?.classList.add('fd-over');
-      });
-      body.addEventListener('dragleave', (e) => { if (!body.contains(e.relatedTarget)) card()?.classList.remove('fd-over'); });
-      body.addEventListener('drop', (e) => {
-        card()?.classList.remove('fd-over');
-        const id = e.dataTransfer.getData('application/x-app-id');
-        if (!id) return;
-        e.preventDefault();
-        put(id);
-      });
-      draw();
-    },
-    ownName: true, // its own "Show folder name" switch instead of the generic Name pill
-    settings: (w, ctx) => [
-      { label: 'Folder name', text: true, placeholder: 'App folder', get: () => w.data.title, set: (v) => { w.data.title = v; } },
-      {
-        label: 'Layout', choice: [['grow', 'Expanded'], ['compact', 'Compact']], redraw: true,
-        hint: () => (w.data.compact ? 'A small square: three apps and More for the rest' : 'Grows to show every app'),
-        get: () => (w.data.compact ? 'compact' : 'grow'),
-        set: (v) => {
-          if (v === 'compact') { w.data.compact = true; w.size = '2x2'; return; }
-          w.data.compact = false;
-          ctx.fitFolder?.((w.data.ids || []).length + 1); // grows back to fit them all
-        },
-      },
-      { label: 'Show folder name', hint: 'Off hides the folder’s title bar', get: () => nameShown(w), set: (v) => { w.showName = v; } },
-      { label: 'Show app names', hint: 'Icons shrink a little to make room', get: () => !w.data.hideNames, set: (v) => { w.data.hideNames = !v; } },
-      { label: 'Open apps in a new tab', get: () => !!w.data.newTab, set: (v) => { w.data.newTab = v; } },
-      { label: 'Icon size', choice: [['s', 'S'], ['m', 'M'], ['l', 'L']], get: () => w.data.size || 'm', set: (v) => { w.data.size = v; } },
-      {
-        actions: [
-          { label: 'Add apps…', run: () => { setTimeout(() => ctx.openPicker?.(), 0); } },
-          { label: 'Empty folder', disabled: () => !(w.data.ids || []).length, run: () => { w.data.ids = []; } },
-        ],
-      },
-    ],
-  },
-};
-
-/* ---------- Pinterest ---------- */
-const pinMemo = new Map(); // widget id -> last pins, so a settings change redraws instantly
-
-Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, githubRepoWidget);
-
-WIDGET_TYPES.pinterest = {
-  name: 'Pinterest',
-  description: 'Fresh pins from boards or accounts you pick.',
-  icon: ICONS.pin,
-  theme: {}, // its own look ("Default"): white
-  size: '4x4',
-  create: () => ({ source: 'links', links: [], count: 6, layout: 'grid', every: 60, titles: false }),
-  mount(body, w, api) {
-    const d = w.data;
-    body.innerHTML = '<div class="pn-box"></div>';
-    const box = body.querySelector('.pn-box');
-    let pins = pinMemo.get(w.id) || [];
-    let slide = 0;
-    let note = '';
-
-    const message = (text, action) => {
-      box.innerHTML = `<div class="pn-msg">${action ? `<span class="pn-logo">${ICONS.pin}</span>` : ''}<p></p>${action ? '<button type="button"></button>' : ''}</div>`;
-      box.querySelector('p').textContent = text;
-      if (action) { const b = box.querySelector('button'); b.textContent = action; b.addEventListener('click', () => api.connect?.()); }
-    };
-
-    function draw() {
-      if (!pins.length) return;
-      const layout = d.layout || 'grid';
-      const room = w.size === '2x2' ? 1 : w.size === '2x4' ? 2 : w.size === '4x2' ? 3 : w.size === '6x4' ? 10 : 6;
-      const cols = w.size === '2x2' || w.size === '2x4' ? 1 : w.size === '6x4' ? 5 : 3;
-      const shown = layout === 'grid' ? pins.slice(0, room) : [pins[slide % pins.length]];
-      box.innerHTML = '';
-      const wrap = document.createElement('div');
-      wrap.className = `pn-${layout === 'grid' ? 'grid' : 'one'}` + (d.titles ? ' titles' : '') + (d.showSource ? ' sources' : '');
-      if (layout === 'grid') wrap.style.setProperty('--cols', String(cols));
-      for (const p of shown) {
-        const a = document.createElement('a');
-        a.className = 'pn-pin';
-        a.href = p.link;
-        a.title = p.title || 'Open on Pinterest';
-        a.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer"><span class="pn-cap"><b></b><small></small></span>';
-        a.querySelector('img').src = p.img;
-        a.querySelector('img').alt = p.title || '';
-        a.querySelector('b').textContent = p.title || '';
-        a.querySelector('small').textContent = `${p.source} · ${ago(p.date)}`;
-        wrap.append(a);
-      }
-      box.append(wrap);
-      if (layout !== 'grid' && pins.length > 1) {
-        const nav = document.createElement('div');
-        nav.className = 'pn-nav';
-        nav.innerHTML = `<button type="button" aria-label="Previous pin">${ICONS.up}</button><span>${(slide % pins.length) + 1} / ${pins.length}</span><button type="button" aria-label="Next pin">${ICONS.up}</button>`;
-        const [prev, next] = nav.querySelectorAll('button');
-        prev.addEventListener('click', () => { slide = (slide - 1 + pins.length) % pins.length; draw(); });
-        next.addEventListener('click', () => { slide = (slide + 1) % pins.length; draw(); });
-        box.append(nav);
-      }
-      if (note) { const n = document.createElement('p'); n.className = 'pn-note'; n.textContent = note; box.append(n); }
-      api.setCount(pins[0]?.date ? `new ${ago(pins[0].date)}` : '');
-    }
-
-    async function load(force = false) {
-      let feeds;
-      if (d.source === 'account') {
-        if (!(await P.isSignedIn())) return message('Sign in to Pinterest to see new pins from people you follow.', 'Connect Pinterest');
-        try { feeds = await P.accountFeeds({ force }); } catch (e) { return message(e.message || 'Couldn’t reach Pinterest.', 'Settings'); }
-        if (!feeds.length) return message('You don’t follow anyone on Pinterest yet, so there are no new pins to show.');
-      } else {
-        feeds = (d.links || []).map(P.toFeed).filter(Boolean);
-        if (!feeds.length) return message('Fresh pins from the boards and people you like.', 'Connect Pinterest');
-      }
-      if (!pins.length) box.innerHTML = `<div class="pn-grid loading" style="--cols:3">${'<span class="pn-pin"></span>'.repeat(6)}</div>`;
-      const { pins: got, failed } = await P.loadPins(feeds, { max: 24, force });
-      if (!body.isConnected) return;
-      note = failed.length && got.length ? `Couldn’t load ${failed.join(', ')}` : '';
-      if (!got.length) return message(failed.length ? 'Couldn’t load those pins. Check the links in settings, or try again later.' : 'No pins yet.', 'Settings');
-      pins = got;
-      pinMemo.set(w.id, pins);
-      draw();
-    }
-
-    const force = !!w._force; // "Refresh now" in settings
-    delete w._force;
-    if (pins.length) draw();
-    load(force);
-    const every = Math.max(15, d.every || 60) * 60 * 1000;
-    const timer = setInterval(() => { if (!body.isConnected) return clearInterval(timer); load(); }, every);
-    // Slideshow: next pin every 8 seconds, paused while the pointer is on it.
-    const tick = setInterval(() => {
-      if (!body.isConnected) return clearInterval(tick);
-      if (d.layout === 'slides' && pins.length > 1 && !body.matches(':hover')) { slide = (slide + 1) % pins.length; draw(); }
-    }, 8000);
-  },
-  chips: (w) => [
-    { label: 'Titles', title: 'Always show pin titles (otherwise on hover)', get: () => !!w.data.titles, set: (v) => { w.data.titles = v; } },
-    { label: 'Source', title: 'Which account or board each pin is from', get: () => !!w.data.showSource, set: (v) => { w.data.showSource = v; } },
-  ],
-  // Right-click → Settings, or the button in the widget.
-  connect: {
-    title: 'Connect Pinterest',
-    render(box, w, { changed, redraw, close }) {
-      const d = w.data;
-      const acct = d.source === 'account';
-      box.innerHTML = `
-        <div class="wcn-tabs" role="tablist">
-          <button type="button" role="tab" data-src="links" aria-selected="${!acct}">Boards &amp; people</button>
-          <button type="button" role="tab" data-src="account" aria-selected="${acct}">My account</button>
-        </div>
-        ${acct
-          ? '<ol class="wcn-steps"><li>Sign in with a Pinterest developer app (advanced).</li><li>New pins from everyone you follow show up here.</li></ol>'
-          : '<ol class="wcn-steps"><li>Open a Pinterest profile or board you like.</li><li>Copy its address from the address bar, or just type <b>@name</b>.</li><li>Paste it below and press Enter. Add as many as you like.</li></ol>'}
-        <div class="wcn-editor"></div>
-        <div class="wcn-actions"><span></span><button type="button" class="btn primary wcn-done">Done</button></div>`;
-      box.querySelectorAll('[data-src]').forEach((b) => b.addEventListener('click', () => {
-        if (b.dataset.src === (d.source || 'links')) return;
-        d.source = b.dataset.src; changed(); redraw();
-      }));
-      (acct ? accountEditor : linkEditor)(box.querySelector('.wcn-editor'), w, changed, redraw);
-      box.querySelector('.wcn-done').addEventListener('click', close);
-      setTimeout(() => box.querySelector('.wcn-editor input')?.focus(), 50);
-    },
-  },
-  settings: (w) => [
-    { label: 'Layout', hint: 'The widget size decides how many pins fit', choice: [['grid', 'Grid'], ['one', 'One'], ['slides', 'Slides']], get: () => w.data.layout || 'grid', set: (v) => { w.data.layout = v; } },
-    { label: 'Check for new pins', choice: [['30', '30m'], ['60', '1h'], ['180', '3h']], get: () => String(w.data.every || 60), set: (v) => { w.data.every = +v; } },
-    { actions: [{ label: 'Refresh now', run: () => { pinMemo.delete(w.id); w._force = true; } }] },
-  ],
-};
-
-function ago(t) {
-  if (!t) return '';
-  const m = Math.round((Date.now() - t) / 60000);
-  if (m < 60) return `${Math.max(1, m)}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 48) return `${h}h ago`;
-  const days = Math.round(h / 24);
-  return days < 60 ? `${days}d ago` : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
-}
-
-// Links mode: paste profiles or boards.
-function linkEditor(box, w, changed) {
-  const d = w.data;
-  box.className = 'pn-edit';
-  const draw = (err = '') => {
-    box.innerHTML = '';
-    (d.links || []).forEach((l, i) => {
-      const f = P.toFeed(l);
-      const row = document.createElement('div');
-      row.className = 'pn-edit-row';
-      row.innerHTML = `<span></span><button type="button" class="wc-edit-btn" title="Remove">${ICONS.x}</button>`;
-      row.querySelector('span').textContent = f?.label || l;
-      row.querySelector('button').setAttribute('aria-label', `Remove ${f?.label || l}`);
-      row.querySelector('button').addEventListener('click', () => { d.links.splice(i, 1); changed(); draw(); });
-      box.append(row);
-    });
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'w-input';
-    input.placeholder = 'Paste a profile or board link, or @name';
-    input.setAttribute('aria-label', 'Add a Pinterest account or board');
-    input.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const f = P.toFeed(input.value);
-      if (!f) return draw('That doesn’t look like a Pinterest profile or board link.');
-      d.links = d.links || [];
-      if (d.links.some((x) => P.toFeed(x)?.feed === f.feed)) return draw('Already added.');
-      d.links.push(input.value.trim());
-      changed(); draw();
-      box.querySelector('input')?.focus();
-    });
-    box.append(input);
-    const hint = document.createElement('p');
-    hint.className = 'pn-hint' + (err ? ' err' : '');
-    hint.textContent = err || 'Press Enter to add. Works with any public account or board, no sign-in needed.';
-    box.append(hint);
-    if (err) input.focus();
-  };
-  draw();
-}
-
-// Account mode: sign in with your own Pinterest developer app.
-async function accountEditor(box, w, changed, redraw) {
-  box.className = 'pn-edit';
-  box.innerHTML = '<p class="pn-hint">Loading…</p>';
-  const auth = await P.getAuth();
-  box.innerHTML = '';
-  if (!P.canSignIn()) {
-    box.innerHTML = '<p class="pn-hint">Sign-in works when BetterTab runs as a Chrome extension.</p>';
-    return;
-  }
-  if (auth.token) {
-    let n = '';
-    try { n = `Following ${(await P.followingFeeds()).length} accounts and boards.`; } catch (e) { n = e.message; }
-    box.innerHTML = '<p class="pn-hint pn-who"></p><div class="w-actions-inline"></div>';
-    box.querySelector('.pn-who').textContent = `Signed in as @${auth.username || 'you'}. ${n}`;
-    const acts = box.querySelector('.w-actions-inline');
-    const btn = (label, fn, danger) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'w-menu-btn' + (danger ? ' danger' : '');
-      b.textContent = label;
-      b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { redraw(); changed(); } });
-      acts.append(b);
-    };
-    btn('Update who I follow', () => P.followingFeeds({ force: true }));
-    btn('Sign out', () => P.signOut(), true);
-    return;
-  }
-  box.innerHTML = `
-    <p class="pn-hint">Pinterest only lets apps sign in through your own free developer app:<br>
-      1. Create an app at <a href="https://developers.pinterest.com/apps/" target="_blank" rel="noopener">developers.pinterest.com</a><br>
-      2. Add this redirect URL to it:</p>
-    <div class="pn-copy"><input type="text" class="w-input" readonly aria-label="Redirect URL"><button type="button" class="w-menu-btn">Copy</button></div>
-    <p class="pn-hint">3. Paste its App ID and App secret here:</p>
-    <input type="text" class="w-input pn-id" placeholder="App ID" autocomplete="off" spellcheck="false">
-    <input type="password" class="w-input pn-secret" placeholder="App secret" autocomplete="off">
-    <button type="button" class="w-menu-btn pn-connect">Sign in to Pinterest</button>
-    <p class="pn-hint err" hidden></p>`;
-  const url = box.querySelector('.pn-copy input');
-  url.value = P.redirectUrl();
-  box.querySelector('.pn-copy button').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(url.value); e.target.textContent = 'Copied'; } catch { url.select(); }
-  });
-  box.querySelector('.pn-id').value = auth.appId || '';
-  box.querySelector('.pn-secret').value = auth.secret || '';
-  const err = box.querySelector('.err');
-  const go = box.querySelector('.pn-connect');
-  go.addEventListener('click', async () => {
-    go.disabled = true;
-    go.textContent = 'Waiting for Pinterest…';
-    err.hidden = true;
-    try {
-      await P.signIn(box.querySelector('.pn-id').value, box.querySelector('.pn-secret').value);
-      redraw(); changed();
-    } catch (e) {
-      err.textContent = e.message || 'Sign-in didn’t work.';
-      err.hidden = false;
-      go.disabled = false;
-      go.textContent = 'Sign in to Pinterest';
-    }
-  });
-}
-
-/* ---------------- world clock helpers ---------------- */
-
-// Older versions kept plain time zones and "hideDiff".
-function migrateClock(d) {
-  if (d.zones) { d.clocks = d.zones.map((tz) => ({ tz })); delete d.zones; }
-  if (d.hideDiff) { d.diff = false; delete d.hideDiff; }
-  d.clocks = d.clocks || [];
-  return d;
-}
-const cityOf = (tz) => CITIES.find((c) => c[1] === tz)?.[0] || tz.split('/').pop().replace(/_/g, ' ');
-
-// The city list inside the world clock's settings: rename, reorder, remove, add.
-function cityEditor(box, d, changed) {
-  box.className = 'wc-edit';
-  const draw = () => {
-    box.innerHTML = '';
-    d.clocks.forEach((c, i) => {
-      const row = document.createElement('div');
-      row.className = 'wc-edit-row';
-      row.innerHTML = `<input type="text" maxlength="24"><button type="button" class="wc-edit-btn" title="Move up">${ICONS.up}</button><button type="button" class="wc-edit-btn" title="Remove">${ICONS.x}</button>`;
-      const [up, rm] = row.querySelectorAll('button');
-      const input = row.querySelector('input');
-      input.value = c.label || '';
-      input.placeholder = cityOf(c.tz);
-      input.setAttribute('aria-label', `Label for ${cityOf(c.tz)}`);
-      input.addEventListener('change', () => { c.label = input.value.trim() || undefined; changed(); });
-      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
-      up.setAttribute('aria-label', `Move ${cityOf(c.tz)} up`);
-      rm.setAttribute('aria-label', `Remove ${cityOf(c.tz)}`);
-      up.disabled = i === 0;
-      up.addEventListener('click', () => { [d.clocks[i - 1], d.clocks[i]] = [d.clocks[i], d.clocks[i - 1]]; changed(); draw(); });
-      rm.addEventListener('click', () => { d.clocks.splice(i, 1); changed(); draw(); });
-      box.append(row);
-    });
-    if (d.clocks.length < MAX_CITIES) {
-      const wrap = document.createElement('div');
-      wrap.className = 'wc-search';
-      wrap.innerHTML = `<input type="search" class="w-input" placeholder="Search a city or time zone (${d.clocks.length} of ${MAX_CITIES})" aria-label="Search for a city to add" autocomplete="off" spellcheck="false"><div class="wc-results" role="listbox" hidden></div>`;
-      const q = wrap.querySelector('input');
-      const res = wrap.querySelector('.wc-results');
-      let found = [];
-      const pickCity = (tz) => { d.clocks.push({ tz }); changed(); draw(); box.querySelector('.wc-search input')?.focus(); };
-      const show = () => {
-        found = findCities(q.value, d.clocks.map((c) => c.tz));
-        res.hidden = !q.value.trim();
-        res.innerHTML = found.length ? '' : '<div class="wc-none">No match. Try a bigger city nearby.</div>';
-        const now = new Date();
-        found.forEach(([name, tz], i) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'wc-result' + (i === 0 ? ' sel' : '');
-          b.setAttribute('role', 'option');
-          b.innerHTML = '<span class="wc-r-name"></span><span class="wc-r-sub"></span>';
-          b.firstChild.textContent = name;
-          b.lastChild.textContent = `${tz.split('/')[0].replace(/_/g, ' ')} · ${fmtTime(now, { tz })}`;
-          b.addEventListener('click', () => pickCity(tz));
-          res.append(b);
-        });
-      };
-      q.addEventListener('input', show);
-      q.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && found[0]) { e.preventDefault(); pickCity(found[0][1]); }
-        if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; show(); }
-      });
-      box.append(wrap);
-    } else {
-      box.insertAdjacentHTML('beforeend', `<p class="wc-edit-note">That's the most: ${MAX_CITIES} cities. Remove one to add another.</p>`);
-    }
-  };
-  draw();
-}
-
-
-// [city, IANA time zone]
-const CITIES = [
-  ['Honolulu', 'Pacific/Honolulu'], ['Anchorage', 'America/Anchorage'], ['Los Angeles', 'America/Los_Angeles'],
-  ['Vancouver', 'America/Vancouver'], ['Denver', 'America/Denver'], ['Mexico City', 'America/Mexico_City'],
-  ['Chicago', 'America/Chicago'], ['Toronto', 'America/Toronto'], ['New York', 'America/New_York'],
-  ['Bogotá', 'America/Bogota'], ['São Paulo', 'America/Sao_Paulo'], ['Buenos Aires', 'America/Argentina/Buenos_Aires'],
-  ['Reykjavík', 'Atlantic/Reykjavik'], ['London', 'Europe/London'], ['Lisbon', 'Europe/Lisbon'], ['Lagos', 'Africa/Lagos'],
-  ['Paris', 'Europe/Paris'], ['Berlin', 'Europe/Berlin'], ['Amsterdam', 'Europe/Amsterdam'], ['Madrid', 'Europe/Madrid'],
-  ['Rome', 'Europe/Rome'], ['Stockholm', 'Europe/Stockholm'], ['Cairo', 'Africa/Cairo'], ['Johannesburg', 'Africa/Johannesburg'],
-  ['Athens', 'Europe/Athens'], ['Istanbul', 'Europe/Istanbul'], ['Moscow', 'Europe/Moscow'], ['Nairobi', 'Africa/Nairobi'],
-  ['Riyadh', 'Asia/Riyadh'], ['Dubai', 'Asia/Dubai'], ['Karachi', 'Asia/Karachi'], ['Delhi', 'Asia/Kolkata'],
-  ['Kathmandu', 'Asia/Kathmandu'], ['Dhaka', 'Asia/Dhaka'], ['Bangkok', 'Asia/Bangkok'], ['Jakarta', 'Asia/Jakarta'],
-  ['Singapore', 'Asia/Singapore'], ['Hong Kong', 'Asia/Hong_Kong'], ['Shanghai', 'Asia/Shanghai'], ['Manila', 'Asia/Manila'],
-  ['Seoul', 'Asia/Seoul'], ['Tokyo', 'Asia/Tokyo'], ['Sydney', 'Australia/Sydney'], ['Melbourne', 'Australia/Melbourne'],
-  ['Auckland', 'Pacific/Auckland'],
-];
-
-// Every city the browser knows a time zone for, plus the friendlier names in CITIES.
-let ALL_ZONES = null;
-function zoneList() {
-  if (!ALL_ZONES) {
-    const seen = new Set(CITIES.map((c) => c[1]));
-    let zones = [];
-    try { zones = Intl.supportedValuesOf('timeZone'); } catch { /* older browser */ }
-    ALL_ZONES = [...CITIES, ...zones.filter((tz) => tz.includes('/') && !seen.has(tz)).map((tz) => [tz.split('/').pop().replace(/_/g, ' '), tz])];
-  }
-  return ALL_ZONES;
-}
-function findCities(text, taken) {
-  const q = text.trim().toLowerCase();
-  if (!q) return [];
-  const score = ([name, tz]) => {
-    const n = name.toLowerCase(), z = tz.toLowerCase().replace(/_/g, ' ');
-    if (n === q) return 4;
-    if (n.startsWith(q)) return 3;
-    if (n.split(/[\s-]/).some((x) => x.startsWith(q))) return 2;
-    return z.includes(q) ? 1 : 0;
-  };
-  return zoneList().filter((c) => !taken.includes(c[1])).map((c) => [c, score(c)]).filter((x) => x[1] > 0)
-    .sort((a, b) => b[1] - a[1]).slice(0, 6).map((x) => x[0]);
-}
-
-// Minutes ahead of UTC in a time zone right now.
-function offsetMin(date, tz) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
-    .formatToParts(date).map((x) => [x.type, +x.value]));
-  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - date.getTime()) / 60000);
-}
-// -1, 0 or 1: the zone's calendar day compared with here.
-function dayDiff(date, tz) {
-  const ymd = (o) => new Intl.DateTimeFormat('en-CA', { ...o, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
-  const a = ymd({ timeZone: tz }), b = ymd({});
-  return a === b ? 0 : a > b ? 1 : -1;
-}
-function fmtHrs(min) {
-  const h = Math.floor(min / 60), m = min % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
-}
+// Each widget is a folder in widgets/ (see widgets/README.md). The ones that are a download are a
+// "Download" button here until loadWidgets() in widget-store.js has read their files.
+export const WIDGET_TYPES = { ...builtIn };
+useTypes(WIDGET_TYPES);
 
 /* ---------------- layer ---------------- */
 
 /** A widget type this build can draw. Inherited names such as "constructor" are not types. */
 export const isKnownWidget = (type) => typeof type === 'string' && Object.hasOwn(WIDGET_TYPES, type);
 
-export function createWidgetLayer({ layer, getList, save, getBounds, getSettings, apps, modes }) {
+export function createWidgetLayer({ layer, getList, save, getBounds, getSettings, apps, modes, seed, removed }) {
   // The area widgets may occupy: below the mode switcher, above the cards and bar.
   const bounds = (opts) => (getBounds ? getBounds(opts) : { left: 8, top: 8, right: innerWidth - 8, bottom: innerHeight - 8 });
   function clampTo(x, y, w, h) {
@@ -1295,8 +364,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
 
   // Size changes from the gear menu. False when the bigger size has no room.
   function resizeTo(w, size) {
+    if (!gridOn()) { delete w.free; w.size = size; return true; } // widgets can overlap here, so there's always room
     if (usedCells(getList(), w) + cellCount({ size }) > Math.max(capacity(), usedCells(getList()))) { showNoRoom(FULL_TEXT); return false; }
-    if (!gridOn()) { w.size = size; return true; }
     const g = grid();
     const p = spotFor(g, w, size);
     if (!p) { showNoRoom(); return false; }
@@ -1314,6 +383,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       + (nameShown(w) ? '' : ' no-name')
       + (look === 'own' ? ' theme-own' : look !== 'glass' ? ' bg-' + look : '');
     el.dataset.id = w.id;
+    showSize(el, w);
     // Every widget gets this same header: icon, name, count. Settings open from the right-click menu.
     el.innerHTML = `<header class="w-head" title="Drag to move (or press and hold anywhere) · Right-click for settings"><span class="w-icon">${type.icon}</span><span class="w-name"></span><span class="w-count"></span></header><div class="w-body"></div>`;
     el.querySelector('.w-name').textContent = w.data.title || type.name;
@@ -1332,25 +402,26 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return el;
   }
 
-  async function remove(w) {
-    const hasData = w.type === 'todo' && w.data.items?.length;
-    if (hasData && !(await uiConfirm({ title: 'Remove this widget?', message: 'Its tasks are removed too.', confirmLabel: 'Remove', danger: true }))) return;
+  function remove(w) {
     const list = getList();
     list.splice(list.indexOf(w), 1);
+    WIDGET_TYPES[w.type]?.removed?.(w);
+    removed?.(w);
     save(); render();
   }
 
   // Redraw one widget after a setting changed, keeping its place.
   function refresh(w) {
     const old = mounted.get(w.id);
-    if (!old) return;
+    if (!old) return guests.get(w.id)?.redraw();
     const el = build(w);
     if (!el) return;
     old.replaceWith(el);
+    dropGlass([el]);
     mounted.set(w.id, el);
     if (gridOn()) render();
     else if (w.dock === 'free') { el.classList.add('free'); place(el, w); }
-    if (menuFor === w) { el.classList.add('w-editing'); placeMenu(w); }
+    if (menuFor === w) { el.classList.add('w-editing'); placeMenu(w); syncSizer(); }
   }
 
   /* ---------- settings menu (one, shared by every widget) ---------- */
@@ -1366,6 +437,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   // A type with `connect: { title, render(box, w, { done, close, changed, redraw }) }` shows that first in Settings.
   let menuMode = 'settings';
   const canEdit = (type) => !!(type?.connect || type?.settings || type?.editFocus);
+  // Widgets drawn somewhere else, in planner mode: their Settings open here too. id -> { el, redraw() }
+  const guests = new Map();
   function openConnect(w, at = null) {
     const type = WIDGET_TYPES[w.type];
     // Nothing to set: Settings just puts you in the widget (e.g. a sticky note's text).
@@ -1379,11 +452,13 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
 
   function closeMenu() {
     if (menu.hidden) return;
+    closePop();
     mounted.get(menuFor?.id)?.classList.remove('w-editing');
     menu.hidden = true;
     menuFor = null;
+    hideSizer();
   }
-  document.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target) && !sizer.contains(e.target)) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
   function openMenu(w, at = null, mode = 'settings') {
@@ -1395,6 +470,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     drawMenu(w);
     menu.hidden = false;
     placeMenu(w, at);
+    syncSizer();
     menu.querySelector('input, button:not(:disabled), select')?.focus({ preventScroll: true });
   }
 
@@ -1418,7 +494,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   };
 
   function placeMenu(w, at = null, box = menu) {
-    const el = mounted.get(w.id);
+    const el = mounted.get(w.id) || guests.get(w.id)?.el;
     const mw = box.offsetWidth, mh = box.offsetHeight, gap = 12;
     const clampTop = (t) => Math.max(8, Math.min(t, innerHeight - mh - 8));
     const r = el?.getBoundingClientRect();
@@ -1450,7 +526,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     menu.setAttribute('aria-label', 'Appearance');
     const rows = [
       ...(sizes.length > 1 ? [{
-        label: 'Size', choice: sizes, redraw: true, get: () => w.size,
+        label: 'Size', choice: sizes, redraw: true, get: () => (gridOn() || !freeSize(w) ? w.size : null), // none is picked for a size in between
         ...(type.dynamicSize ? { hint: 'Grows by itself when it fills up' } : {}),
         set: (v) => {
           // A folder can't shrink below the apps in it.
@@ -1460,6 +536,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
         },
       }] : []),
       { label: 'Theme', choice: themesOf(type), get: () => lookOf(w), set: (v) => { w.bg = v; } },
+      ...(type.look?.(w) || []),
     ];
     const chips = [
       ...(type.chips?.(w) || []),
@@ -1702,6 +779,18 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       row.append(labelBlock(), seg);
       return row;
     }
+    if (it.select) {
+      const b = document.createElement('button'), now = it.get();
+      b.type = 'button';
+      b.className = 'td-pick';
+      b.setAttribute('aria-haspopup', 'true');
+      b.innerHTML = `<span></span>${CHEVRON}`;
+      b.firstElementChild.textContent = it.select.find(([v]) => v === now)?.[1] || '';
+      b.setAttribute('aria-label', `${it.label}: ${b.textContent}`);
+      b.addEventListener('click', () => openChoices(b, it.label, it.select.map(([value, label]) => ({ value, label })), now, commit));
+      row.append(labelBlock(), b);
+      return row;
+    }
     const input = document.createElement('input');
     if (it.text) {
       row.classList.add('w-wrap');
@@ -1728,6 +817,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     const ids = new Set(list.map((w) => w.id));
     for (const [id, el] of mounted) if (!ids.has(id)) { el.remove(); mounted.delete(id); }
     layer.classList.toggle('grid-mode', gridOn());
+    for (const w of list) enter(w, gridOn() ? 'grid' : 'free');
     if (gridOn()) return renderGrid(list);
     grid(); // keeps the cell size current in free mode too
     // Free mode has no edge stacks: anything still stacked gets its own spot once.
@@ -1742,22 +832,105 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       }
       save();
     }
+    const drawn = [];
     for (const w of list) {
       const el = mounted.get(w.id) || build(w);
       if (!el) continue;
       mounted.set(w.id, el);
       el.classList.add('free');
-      free.append(el);
-      place(el, w);
+      drawn.push(el);
+      showSize(el, w);
     }
+    putInOrder(drawn); // in list order, so the last widget is on top
+    // All measured first, then all moved: one at a time, the page is laid out again for every widget.
+    const spots = list.filter((w) => mounted.has(w.id)).map((w) => [mounted.get(w.id), spotOf(mounted.get(w.id), w)]);
+    for (const [el, p] of spots) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
+    syncSizer(); // back on top
   }
 
-  // Placed widgets first, so older ones without a cell fill in around them.
+  // Widgets already in their place aren't touched: putting one in again restarts what's moving in it.
+  function putInOrder(els) {
+    const fresh = els.filter((el) => !el.isConnected);
+    let next = free.firstElementChild;
+    for (const el of els) {
+      if (el === next) next = next.nextElementSibling;
+      else free.insertBefore(el, next);
+    }
+    dropGlass(fresh);
+  }
+  // A widget you can't see through doesn't blur what's behind it: it never shows, and it costs a lot on a full page.
+  function dropGlass(els) {
+    const solid = els.filter((el) => {
+      const { backgroundColor: c, backgroundImage: i } = getComputedStyle(el);
+      const clear = /rgba\(|\/|transparent/;
+      return !clear.test(c) || (i.startsWith('linear-gradient(') && !clear.test(i));
+    });
+    for (const el of solid) el.classList.add('solid');
+  }
+
+  // Switching between the grid and free mode starts from where the widgets are: onto the grid they take the
+  // nearest cells and their fixed size, and free mode begins with the grid's layout. w.in is the mode it was
+  // last drawn in, so other modes' widgets change over when they're next shown.
+  function enter(w, mode) {
+    if (w.in && w.in !== mode) {
+      if (mode === 'grid') { delete w.free; delete w.gx; delete w.gy; }
+      else w.dock = 'grid'; // render() gives it the spot of its cell
+    }
+    w.in = mode;
+  }
+
+  // A cell for every widget without any overlap, or null when they don't all fit. Placed widgets come first,
+  // so ones without a cell fill in around them; only when that leaves someone out are they all rearranged.
+  function arrange(list, g) {
+    const tries = [
+      [(a, b) => (a.gx == null) - (b.gx == null) || (a.order ?? 0) - (b.order ?? 0), wantOf],
+      [(a, b) => cellCount(b) - cellCount(a), wantOf],
+      [(a, b) => cellCount(b) - cellCount(a), () => ({ x: 0, y: 0 })],
+    ];
+    for (const [order, want] of tries) {
+      const placed = [];
+      for (const w of [...list].sort(order)) {
+        const [cw, ch] = cellsOf(w);
+        const at = want(g, w, cw), taken = takenBy(placed);
+        const p = fitsAt(g, taken, at.x, at.y, cw, ch) ? at : nearestSpot(g, taken, at.x, at.y, cw, ch);
+        if (!p) break;
+        placed.push({ w, gx: p.x, gy: p.y, size: w.size });
+      }
+      if (placed.length === list.length) return new Map(placed.map((p) => [p.w, { x: p.gx, y: p.gy }]));
+    }
+    return null;
+  }
+
+  // How many widgets have to go before the rest fit on the grid (0: they all fit). Asked before switching
+  // from free mode, where there can be any number of them. Counts the fewest: the largest ones go first.
+  function overGrid(list = getList(), { noWatch = false } = {}) {
+    const m = measure(bounds({ noWatch }));
+    const g = { ...grid(), across: m.fitAcross, down: Math.max(2, m.rows) };
+    const left = list.filter((w) => isKnownWidget(w.type))
+      .map((w) => ({ ...w, ...(w.in === 'free' ? { gx: null, gy: null } : {}) }))
+      .sort((a, b) => cellCount(b) - cellCount(a));
+    let over = 0;
+    while (left.length && !arrange(left, g)) { left.shift(); over++; }
+    return over;
+  }
+
   function renderGrid(list) {
-    const g = grid();
+    let g = grid();
+    hideSizer();
     let changed = false;
+    // Never on top of each other. If they still don't fit (e.g. this screen is smaller), the grid gets
+    // wider and scrolls sideways.
+    let cells = arrange(list, g);
+    for (let i = 0; !cells && i < g.across; i++) {
+      g = { ...g, across: g.across + 1 };
+      cells = arrange(list, g);
+      if (!cells) continue;
+      for (const [w, p] of cells) { w.gx = p.x; w.gy = p.y; }
+      changed = true;
+      g = grid();
+    }
     const order = [...list].sort((a, b) => (a.gx == null) - (b.gx == null) || (a.order ?? 0) - (b.order ?? 0));
-    const placed = [];
+    const placed = [], drawn = [];
     for (const w of order) {
       const el = mounted.get(w.id) || build(w);
       if (!el) continue;
@@ -1765,25 +938,30 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       const [cw, ch] = cellsOf(w);
       const taken = takenBy(placed);
       const want = wantOf(g, w, cw);
-      let p = fitsAt(g, taken, want.x, want.y, cw, ch) ? want : nearestSpot(g, taken, want.x, want.y, cw, ch);
+      let p = cells?.get(w) || (fitsAt(g, taken, want.x, want.y, cw, ch) ? want : nearestSpot(g, taken, want.x, want.y, cw, ch));
       if (p && (w.gx !== p.x || w.gy !== p.y)) { w.gx = p.x; w.gy = p.y; changed = true; }
       // No room on this window size: keep it on screen rather than hide it.
       if (!p) p = { x: Math.max(0, Math.min(want.x, g.across - cw)), y: Math.max(0, Math.min(want.y, g.down - ch)) };
       placed.push({ gx: p.x, gy: p.y, size: w.size });
       el.classList.add('free');
-      free.append(el);
+      drawn.push(el);
+      showSize(el, w);
       const px = cellPx(g, p);
       el.style.left = px.x + 'px';
       el.style.top = px.y + 'px';
     }
+    putInOrder(drawn);
     cutEdges();
     if (changed) save();
   }
 
   // Free widgets are stored as fractions of the window so they keep their spot on resize.
-  function place(el, w) {
+  function spotOf(el, w) {
     const r = el.getBoundingClientRect();
-    const p = clampTo(w.x * innerWidth, w.y * innerHeight, r.width, r.height);
+    return clampTo(w.x * innerWidth, w.y * innerHeight, r.width, r.height);
+  }
+  function place(el, w) {
+    const p = spotOf(el, w);
     el.style.left = p.x + 'px';
     el.style.top = p.y + 'px';
   }
@@ -1791,6 +969,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     if (gridOn()) return render();
     grid();
     getList().filter((w) => w.dock === 'free').forEach((w) => mounted.has(w.id) && place(mounted.get(w.id), w));
+    syncSizer();
   });
 
   /* ---------- moving ---------- */
@@ -1816,10 +995,10 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   function enableDrag(el, w) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if (e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"]')) return;
+      if (e.target.closest('button, a, input, textarea, select, label, [data-nodrag], [contenteditable="true"]')) return; // [data-nodrag]: something you drag along, like Day ring
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
-      const onHead = y <= 44;
+      const onHead = y <= 44 || !!e.target.closest('[data-grab]'); // [data-grab]: more of the widget to pick it up by, like the sky over Pixel pet
       const onEdge = x <= EDGE || y <= EDGE || r.width - x <= EDGE || r.height - y <= EDGE;
       // leave scrollbars alone
       const t = e.target;
@@ -1841,15 +1020,13 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     });
   }
 
-  // Anywhere that isn't a button, link or field: press and hold, and the widget sinks in a
-  // little, then pops up into your hand. Moving or letting go before then leaves things as they
+  // Anywhere that isn't a button, link or field: press and hold, and the widget
+  // pops up into your hand. Nothing moves until then, so a click never makes it zoom. Moving or letting go before then leaves things as they
   // were (so text can still be selected and lists scrolled).
   function holdToLift(el, w, e) {
     const pid = e.pointerId, x0 = e.clientX, y0 = e.clientY;
-    el.classList.add('holding');
     const stop = () => {
       clearTimeout(timer);
-      el.classList.remove('holding');
       removeEventListener('pointermove', drift);
       removeEventListener('pointerup', stop);
       removeEventListener('pointercancel', stop);
@@ -1900,6 +1077,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     // Track the pointer on the whole window: lifting the widget onto the layer
     // (below) would cancel pointer capture, and a fast mouse would leave it behind.
     const pid = e.pointerId;
+    hideSizer();
     el.classList.remove('settling');
     el.style.transform = '';
     el.classList.add('dragging');
@@ -1910,7 +1088,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     // Picked up by holding: a little pop, so you can tell it's in your hand before you move.
     if (picked && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.animate([
-        { transform: 'scale(.97)', boxShadow: '0 6px 20px rgba(0,0,0,.18)' },
+        { transform: 'none', boxShadow: '0 6px 20px rgba(0,0,0,.18)' },
         { transform: 'scale(1.06)', boxShadow: '0 26px 54px rgba(0,0,0,.38)', offset: 0.55 },
         { transform: 'scale(1.028)', boxShadow: '0 18px 40px rgba(0,0,0,.3)' },
       ], { duration: 360, easing: 'cubic-bezier(.3,1.3,.5,1)' });
@@ -1954,7 +1132,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       showZones(false);
       slot.classList.remove('on');
       el.classList.remove('dragging');
-      el.style.width = '';
+      showSize(el, w);
     };
     const finish = () => {
       const from = el.getBoundingClientRect();
@@ -1964,13 +1142,12 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
         w.dock = 'free';
         w.x = from.left / innerWidth;
         w.y = from.top / innerHeight;
-        w.gx = Math.max(0, Math.round((from.left - g.left) / g.pitch));
-        w.gy = Math.max(0, Math.round((from.top - g.top) / g.pitchY));
+        toFront(w);
         save();
       } else if (target) {
         const at = cellPx(g, target);
         w.gx = target.x; w.gy = target.y;
-        w.dock = 'free'; w.x = at.x / innerWidth; w.y = at.y / innerHeight; // where "Move freely" picks up
+        w.dock = 'free'; w.x = at.x / innerWidth; w.y = at.y / innerHeight;
         save();
       } else showNoRoom();
       render();
@@ -1990,6 +1167,162 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     addEventListener('keydown', key, true);
     document.body.classList.add('dragging-widget'); // no text selection while dragging
   }
+
+  /* ---------- free mode: size and order ---------- */
+  // Free widgets are drawn in list order: the last one moved or resized is on top, also after a reload.
+  function toFront(w) {
+    const list = getList();
+    const i = list.indexOf(w);
+    if (i >= 0 && i < list.length - 1) list.push(...list.splice(i, 1));
+  }
+
+  // A size set by hand, or nothing: the size class decides.
+  function showSize(el, w) {
+    const f = gridOn() ? null : freeSize(w);
+    el.style.width = f ? `calc(${f.w} * (var(--wu) + var(--wg)) - var(--wg))` : '';
+    el.style.height = f ? `calc(${f.h} * (var(--wu) + var(--wgy)) - var(--wgy))` : '';
+  }
+
+  // The curved line at the corner of the widget whose Appearance is open.
+  // It sits just outside the widget, so it never covers what's in it.
+  const sizer = document.createElement('button');
+  sizer.type = 'button';
+  sizer.className = 'w-sizer';
+  sizer.title = 'Drag to resize';
+  sizer.innerHTML = '<svg aria-hidden="true"><path class="grab"/><path class="line"/></svg>';
+  let sizerFor = null, sizing = false;
+  // The fixed sizes a widget can have now: a folder keeps room for its apps, a compact one has a single size.
+  function sizesNow(w) {
+    if (!WIDGET_TYPES[w.type].dynamicSize) return sizesOf(w.type).map(([id]) => id);
+    if (w.data.compact) return ['2x2'];
+    const n = (w.data.ids || []).length;
+    return sizesOf(w.type).map(([id]) => id).filter((id) => id === w.size || folderCap(id) >= n);
+  }
+  function syncSizer() {
+    if (menuFor && !menu.hidden && menuMode === 'settings') showSizer(mounted.get(menuFor.id));
+    else hideSizer();
+  }
+  function hideSizer() {
+    if (sizing) return;
+    sizerFor = null;
+    sizer.remove();
+  }
+  function showSizer(el) {
+    if (!el?.isConnected || gridOn() || el.classList.contains('dragging')) return hideSizer();
+    const w = getList().find((x) => x.id === el.dataset.id);
+    if (!w || sizesNow(w).length < 2) return hideSizer(); // only one size: nothing to drag
+    if (sizerFor !== w.id || !sizing) {
+      // Against the right side of the page there's nowhere to drag to, so it moves to the left corner.
+      sizer.classList.toggle('left', bounds().right - (el.offsetLeft + el.offsetWidth) < 24);
+      sizer.setAttribute('aria-label', `Resize ${w.data.title || WIDGET_TYPES[w.type].name}`);
+    }
+    sizerFor = w.id;
+    const r = parseFloat(getComputedStyle(el).borderBottomRightRadius) || 20;
+    const R = r + 6, at = (deg) => `${R * Math.cos(deg * Math.PI / 180)} ${R * Math.sin(deg * Math.PI / 180)}`;
+    sizer.querySelectorAll('path').forEach((p) => p.setAttribute('d', `M${at(14)} A${R} ${R} 0 0 1 ${at(76)}`));
+    sizer.style.left = (sizer.classList.contains('left') ? el.offsetLeft + r : el.offsetLeft + el.offsetWidth - r) + 'px';
+    sizer.style.top = (el.offsetTop + el.offsetHeight - r) + 'px';
+    if (free.lastElementChild !== sizer) free.append(sizer); // over every widget, so it can always be reached
+  }
+  // Make w about pw × ph px, within its limits. `right` keeps its right side still instead of its left.
+  function sizeTo(w, pw, ph, box, right) {
+    const g = grid(), b = bounds();
+    const ids = sizesNow(w);
+    const most = (i) => Math.max(...ids.map((id) => CELLS[id][i]));
+    // px to cells, no larger than the page or the widget's largest fixed size
+    const cells = [
+      Math.min((Math.min(pw, right ? box.right - b.left : b.right - box.left) + g.gap) / g.pitch, most(0)),
+      Math.min((Math.min(ph, b.bottom - b.top) + g.gapY) / g.pitchY, most(1)),
+    ];
+    // Never smaller than one of its fixed sizes: the one closest to what was asked for.
+    const short = (id) => CELLS[id].reduce((n, m, i) => n + Math.max(0, m - cells[i]), 0);
+    const base = [...ids].sort((p, q) => short(p) - short(q))[0];
+    const [fw, fh] = CELLS[base].map((m, i) => Math.round(Math.max(m, cells[i]) * 1000) / 1000);
+    // The largest fixed size it nearly is gives the layout.
+    const size = ids.filter((id) => fw >= CELLS[id][0] * NEARLY && fh >= CELLS[id][1] * NEARLY).sort((p, q) => cellCount({ size: q }) - cellCount({ size: p }))[0];
+    const changed = size !== w.size;
+    w.size = size;
+    if (fw === CELLS[size][0] && fh === CELLS[size][1]) delete w.free; // exactly a fixed size
+    else w.free = { w: fw, h: fh, size };
+    const width = fw * g.pitch - g.gap, height = fh * g.pitchY - g.gapY;
+    const at = clampTo(right ? box.right - width : box.left, box.top, width, height);
+    w.x = at.x / innerWidth; w.y = at.y / innerHeight;
+    if (changed) {
+      refresh(w); // the layout for its new size
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) mounted.get(w.id)?.querySelector('.w-body')?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    }
+    const el = mounted.get(w.id);
+    showSize(el, w);
+    place(el, w);
+    el.classList.toggle('sizing', sizing);
+    showSizer(el);
+  }
+
+  sizer.addEventListener('pointerdown', (e) => {
+    const w = getList().find((x) => x.id === sizerFor);
+    const el = mounted.get(sizerFor);
+    if (e.button !== 0 || !w || !el) return;
+    e.preventDefault();
+    const pid = e.pointerId, box = el.getBoundingClientRect();
+    const right = sizer.classList.contains('left');
+    const before = { size: w.size, free: w.free, x: w.x, y: w.y };
+    const begin = () => {
+      sizing = true;
+      toFront(w);
+      render();
+      showZones(true);
+      document.body.classList.add('sizing-widget');
+      document.body.classList.toggle('from-left', right);
+      menu.classList.add('w-menu-away'); // out of the way while it's dragged
+    };
+    const move = (ev) => {
+      if (ev.pointerId !== pid) return;
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!sizing) { if (Math.hypot(dx, dy) < LIFT) return; begin(); }
+      sizeTo(w, box.width + (right ? -dx : dx), box.height + dy, box, right);
+    };
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      removeEventListener('keydown', key, true);
+      if (!sizing) return;
+      sizing = false;
+      showZones(false);
+      document.body.classList.remove('sizing-widget', 'from-left');
+      mounted.get(w.id)?.classList.remove('sizing');
+      menu.classList.remove('w-menu-away');
+      if (menuFor === w) { drawMenu(w); placeMenu(w); }
+      syncSizer();
+      save();
+    };
+    const up = (ev) => { if (ev.pointerId === pid) end(); };
+    const key = (ev) => {
+      if (ev.key !== 'Escape' || !sizing) return;
+      ev.preventDefault(); ev.stopPropagation();
+      Object.assign(w, before);
+      if (!before.free) delete w.free;
+      refresh(w);
+      end();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    addEventListener('keydown', key, true);
+  });
+  // With the keyboard: Tab to the line, then the arrow keys.
+  sizer.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    const w = getList().find((x) => x.id === sizerFor);
+    if (!step || !w || sizing) return;
+    e.preventDefault(); e.stopPropagation();
+    const box = mounted.get(w.id).getBoundingClientRect();
+    const by = grid().pitch / 4;
+    sizeTo(w, box.width + step[0] * by, box.height + step[1] * by, box, sizer.classList.contains('left'));
+    save();
+    if (menuFor === w) drawMenu(w);
+    sizer.focus({ preventScroll: true });
+  });
 
   /* ---------- right-click menu ---------- */
   const ctxMenu = document.createElement('div');
@@ -2076,6 +1409,15 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     const target = modes?.listOf(modeId);
     const name = modes?.others().find((m) => m.id === modeId)?.name || 'that mode';
     if (!target) return;
+    if (!gridOn()) { // same spot there, over anything that's in it
+      const list = getList();
+      list.splice(list.indexOf(w), 1);
+      target.push(w);
+      save(); render();
+      if (w.type === 'folder') apps?.changed?.();
+      showNoRoom(`Moved to ${name}`);
+      return;
+    }
     if (usedCells(target) + cellCount(w) > capacity()) return showNoRoom(`${name} has no widget space left`);
     const g = grid();
     const [cw, ch] = cellsOf(w);
@@ -2093,19 +1435,35 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     showNoRoom(`Moved to ${name}`);
   }
 
+  // Free mode: the spot nearest the top right with nothing in it, or else the least covered one.
+  function freeSpot(g, cw, ch) {
+    const rects = [...mounted.values()].filter((el) => el.isConnected).map((el) => el.getBoundingClientRect());
+    const wide = cw * g.pitch - g.gap, high = ch * g.pitchY - g.gapY;
+    let best = { x: 0, y: 0 }, least = [Infinity, Infinity];
+    for (let y = 0; y + ch <= g.down; y++) for (let x = 0; x + cw <= g.across; x++) {
+      const at = cellPx(g, { x, y });
+      const over = Math.round(rects.reduce((n, r) => n + Math.max(0, Math.min(r.right, at.x + wide) - Math.max(r.left, at.x))
+        * Math.max(0, Math.min(r.bottom, at.y + high) - Math.max(r.top, at.y)), 0));
+      const far = (g.across - cw - x) ** 2 + y ** 2;
+      if (over < least[0] || (over === least[0] && far < least[1])) { best = { x, y }; least = [over, far]; }
+    }
+    return best;
+  }
+
   // New widgets go in the free spot nearest the top right.
-  function add(type) {
+  function add(type, size) {
     const list = getList();
     const spec = WIDGET_TYPES[type];
-    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };
-    if (spec.size) w.size = spec.size;
+    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: seed?.(type) || spec.create() };
+    if (size || spec.size) w.size = size || spec.size;
     if (spec.hideName) w.showName = false;
     applySize(w);
-    if (usedCells(list) + cellCount(w) > capacity()) return showNoRoom(FULL_TEXT);
+    w.in = gridOn() ? 'grid' : 'free';
+    if (gridOn() && usedCells(list) + cellCount(w) > capacity()) return showNoRoom(FULL_TEXT);
     const g = grid();
     const [cw, ch] = cellsOf(w);
     const visRight = Math.min(g.across, Math.floor((scrollX + view.viewW + g.gap) / g.pitch));
-    const p = nearestSpot(g, takenBy(list), Math.max(0, visRight - cw), 0, cw, ch);
+    const p = gridOn() ? nearestSpot(g, takenBy(list), Math.max(0, visRight - cw), 0, cw, ch) : freeSpot(g, cw, ch);
     if (!p) return showNoRoom();
     const at = cellPx(g, p);
     w.gx = p.x; w.gy = p.y; w.x = at.x / innerWidth; w.y = at.y / innerHeight;
@@ -2130,6 +1488,12 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return list.every((w) => w.gx == null || w.gy + cellsOf(w)[1] <= Math.max(2, rows));
   }
 
-  return { render, add, fitsAbove, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
+  return { render, add, fitsAbove, overGrid,
+    /** Settings for a widget that's drawn outside this layer: w, the element to open beside, and how to draw it again. */
+    openFor: (w, el, redraw) => { guests.set(w.id, { el, redraw }); openConnect(w); },
+    closeMenu,
+    // the calendar link changed: every widget that shows it
+    refreshCalendars: () => { for (const w of getList()) if (WIDGET_TYPES[w.type]?.calendar) refresh(w); },
+    reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
 }
 

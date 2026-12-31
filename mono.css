@@ -1,0 +1,30 @@
+/* Mono and Café. Light mode: soft stone or butter, so words outside the cards are dark; every other theme has white words there. */
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl { --ink-rgb: var(--t-ink); --sol: rgb(var(--t-ink)); --inv: #fff; --pick: rgb(var(--t-ink)); --pick-on: #fff; --flip: rgb(var(--t-ink)); --flip-on: #fff; --sh: transparent; --rim: 0 0 0 1px rgba(var(--t-ink),.05), 0 6px 22px rgba(var(--t-ink),.05); }
+/* The bar at the left and the days are slate (navy in Café) with white words, and amber for what's chosen. That's what balances the light. */
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl :is(.pl-side, .pl-days) { --ink-rgb: 255,255,255; --sol: #fff; --glass: var(--wood); --act: var(--t-acc); --act-on: var(--p-ink); --mut: rgba(255,255,255,.7); --soft: rgba(255,255,255,.08); --hover: rgba(255,255,255,.14); --line: rgba(255,255,255,.1); color: #fff; }
+/* Cards are a warm off-white. */
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl :is(.pc.paper, .pl-w.widget.theme-own, .pg-card, .cl-panel) { --c: var(--paper); --card: var(--paper); --bg: var(--paper); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl .pg-card { background: var(--paper); }
+/* Mono has nothing dark in light mode: its bars are a soft blue grey with slate words, its buttons steel blue. */
+body.pl-light[data-tint="mono"] .pl :is(.pl-side, .pl-days) { --ink-rgb: var(--t-ink); --sol: rgb(var(--t-ink)); --mut: rgba(var(--t-ink),.72); --soft: rgba(var(--t-ink),.07); --hover: rgba(var(--t-ink),.1); --line: rgba(var(--t-ink),.12); --act: #ffc87c; color: var(--sol); }
+body.pl-light[data-tint="mono"] .pl, body.pl-light[data-tint="mono"] .pl :is(.pl-w.theme-own, .cl-white, .pl-hint, .pl-panel, .ct-keys, .vb-tools, .vb-bar, .vb-zoom, .vb-tray), body.planner.pl-light[data-tint="mono"] .pl-pop { --act: var(--steel); --pick: var(--steel); --flip: var(--steel); }
+body.pl-light[data-tint="mono"] .pl :is(.pc-b.big:not(.soft), .pc-over button, .pl-ask button, .pl-add, .dk-add, .fo-go, .go-ok[aria-checked="true"], .pl-ev .pl-tick[aria-checked="true"], .pl-tip, .ha-card.done .ha-ring, .pl-seg [aria-checked="true"], .pl-seg [aria-pressed="true"], .pl-flip[aria-checked="true"], .se-picks [aria-pressed="true"], .se-picks [aria-checked="true"]) { background: var(--steel) !important; color: #fff !important; }
+body.pl-light[data-tint="mono"] .pl :is(.pc, .pg-tile, .ha-card, .ct-box, .he-card, .go-card) :is(em, i.on, .pg-fill)::before, body.pl-light[data-tint="mono"] .pl :is(.ha-dots, .ct-segs, .fo-run) i.on, body.pl-light[data-tint="mono"] .pl .pg-fill::before, body.pl-light[data-tint="mono"] .pl .pc-row.ok i, body.pl-light[data-tint="mono"] .pl [aria-checked="true"] > i:first-child { background: var(--steel); }
+body.pl-light[data-tint="mono"] .pl :is(.pc.night, .he-sleep) { --c: #8ea3bd !important; background: #8ea3bd !important; }
+body.pl-light[data-tint="mono"] .pl-strip button:not(.sel) em i { background: color-mix(in oklab, var(--c) 78%, #2b3644); }
+/* Dark mode: stronger colours, shown as tints in the black. */
+body:not(.pl-light)[data-tint="mono"], body:not(.pl-light) [data-tint="mono"] { --p-deep: #6c8fb0; --p-lime: #c3cf5c; --p-mint: #45c4a4; --p-peach: #ff9d45; --p-sky: #4fa8ee; --p-lilac: #9486f2; --p-yellow: #f5bd3d; --p-coral: #f56a48; --p-rose: #e25c7d; --p-grey: #a3adb9; --p-ink: #14161a; }
+/* light mode, piece by piece: what has its own colour or shadow elsewhere */
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl :is(h1, .pl-top p, .vb-name input) { text-shadow: none !important; }
+body.planner.pl-light:is([data-tint="mono"], [data-tint="cafe"]) #plannerBtn { background: var(--paper); color: rgb(var(--t-ink)); box-shadow: 0 0 0 1px rgba(var(--t-ink),.06), 0 6px 22px rgba(var(--t-ink),.045); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl-now { background: var(--hue-now, var(--hue-mono)); box-shadow: 0 0 0 1px rgba(var(--t-ink),.14); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl-apps .tile { box-shadow: 0 3px 10px rgba(var(--t-ink),.12); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl-apps .tile::after { box-shadow: inset 0 0 0 .5px rgba(var(--t-ink),.1); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl-next i { background: var(--t-mid); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl-apps .tile img { background: #fff; box-shadow: 0 0 0 1px rgba(var(--t-ink),.05); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl .fo-hero.full .fo-stage { --ink-rgb: var(--t-ink); --sol: rgb(var(--t-ink)); --inv: #fff; --mut: rgba(var(--t-ink),.66); --soft: rgba(var(--t-ink),.06); --wash: rgba(var(--t-ink),.07); --well: rgba(var(--t-ink),.07); --dial: rgb(var(--t-ink)); color: var(--sol); }
+body.pl-light:is([data-tint="mono"], [data-tint="cafe"]) .pl .vb-none { color: var(--mut); }
+body[data-tint="cafe"] { --hue-now: var(--hue-cafe); }
+/* Café's moving picture is darker than the page: white words on it. */
+body.pl-light.pl-pic[data-tint="cafe"] .pl :is(.hq-top, .pl-tools) { --ink-rgb: 255,255,255; --sol: #fff; --inv: rgb(var(--t-ink)); --pick: #fff; --pick-on: rgb(var(--t-ink)); --flip: #fff; --flip-on: rgb(var(--t-ink)); --mut: rgba(255,255,255,.8); --soft: rgba(255,255,255,.12); --hover: rgba(255,255,255,.18); --line: rgba(255,255,255,.14); color: #fff; }
+body.planner.pl-light.pl-pic.pl-today[data-tint="cafe"] #plannerBtn { background: rgba(44,58,106,.8); color: #fff; }

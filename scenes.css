@@ -1,0 +1,3 @@
+/* The moving picture behind the greeting (js/scenes.js). Its box decides the size and the round corners. */
+.scene { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.scene-c { position: absolute; left: 0; bottom: 0; display: block; image-rendering: pixelated; }

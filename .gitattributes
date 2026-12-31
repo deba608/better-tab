@@ -2,3 +2,7 @@
 # They stay in the repository for anyone working on the code.
 tests/ export-ignore
 .gitattributes export-ignore
+# The downloadable widgets: people get these with Download in the Add screen (widgets/list.json).
+widgets/eyes/ export-ignore
+widgets/coffee/ export-ignore
+widgets/pinterest/ export-ignore

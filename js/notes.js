@@ -113,7 +113,7 @@ function toggleStar(n) {
   drawStarMain(true);
   // a little pop on the star that was pressed
   const btn = panel.querySelector(`.nt-item[data-id="${n.id}"] .nt-star`);
-  if (btn && n.star && !reducedMotion()) btn.animate([{ transform: 'scale(.6) rotate(-30deg)' }, { transform: 'scale(1.35) rotate(8deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  if (btn && n.star && !reducedMotion()) btn.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
 }
 // Redraw the list with notes gliding to their new places (FLIP).
 function glide(redraw) {
@@ -203,7 +203,7 @@ function drawStarMain(pop = false) {
   b.hidden = !n;
   b.setAttribute('aria-pressed', String(!!n?.star));
   b.setAttribute('aria-label', n?.star ? 'Unstar this note' : 'Star this note');
-  if (pop && n?.star && !reducedMotion()) b.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  if (pop && n?.star && !reducedMotion()) b.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.4,.5,1)' });
 }
 
 function draw() {
