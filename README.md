@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/PRs-welcome-ff7aa8" alt="Pull requests welcome">
 </p>
 
-<p align="center"><img src="assets/screenshot.jpg" width="820" alt="BetterTab: a large clock sitting behind rolling hills at dusk, with a search bar and a small dock of apps below"></p>
+<p align="center"><img src="docs/images/work.webp" width="820" alt="Work mode: widgets for meetings, tasks, a focus timer, weather, GitHub, water, goals, supplements, habits and sleep over a green valley, with a search bar and apps below"></p>
 
 <p align="center">
   <a href="https://github.com/rahul-codes-insta/better-tab/releases/latest/download/BetterTab.zip"><img src="https://img.shields.io/badge/Download-BetterTab-7a86ff?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Download BetterTab"></a>
@@ -27,6 +27,28 @@
 </p>
 
 <p align="center"><sub>Full steps, other browsers and updating: <a href="#install-in-chrome">Install in Chrome</a> · "Manifest file is missing"? See <a href="#troubleshooting">Troubleshooting</a></sub></p>
+
+---
+
+## A look around
+
+**Chill mode, with Keep watching**
+
+<p align="center"><img src="docs/images/chill.webp" width="820" alt="Chill mode: a large clock behind hills at dusk, three shows to keep watching and a row of apps"></p>
+
+**Planner, in pink and green**
+
+<p align="center"><img src="docs/images/planner-pink.webp" width="820" alt="The planner in its pink theme: a greeting beside cherry blossom, the day, the week, a brain dump, goals, habits, water and a focus timer"></p>
+
+<p align="center"><img src="docs/images/planner-green.webp" width="820" alt="The same planner page in its green theme, with trees and a cloud behind the greeting"></p>
+
+**Plan your content**
+
+<p align="center"><img src="docs/images/planner-content.webp" width="820" alt="The Content page: posts in columns from ideas to posted, with goals for the week on top"></p>
+
+**Vision board**
+
+<p align="center"><img src="docs/images/planner-vision-board.webp" width="820" alt="A vision board with photos, notes, stickers and arrows between them"></p>
 
 ---
 
@@ -247,6 +269,7 @@ better-tab/
 │   ├── watch-next.js    Finds the episode after a finished one
 │   └── ...              Storage, weather, motion, dialogs and helpers
 ├── assets/              Icons, fonts and built-in wallpapers
+├── docs/images/         The pictures in this README, left out of release downloads
 └── vendor/ort/          ONNX Runtime Web (runs the depth model)
 ```
 
