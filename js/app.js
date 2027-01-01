@@ -3548,6 +3548,8 @@ async function runUpdate(rel, note, btn) {
     say(`${e?.message || 'The update didn’t finish.'} You can also use Download.`, true);
   }
 }
+// Kept once the "Welcome to BetterTab 2.0" popup (js/whats-new.js) has been closed, or was never needed.
+const WELCOMED = 'upd:welcomed2';
 // After an update: a short confirmation on the next new tab.
 async function sayUpdated() {
   const v = (await store.get(JUST_UPDATED))[JUST_UPDATED];
@@ -3567,7 +3569,9 @@ async function sayUpdated() {
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
-  const got = await store.get('state');
+  const got = await store.get(['state', WELCOMED]);
+  const cameFrom1 = !got[WELCOMED] && !!got.state?.profiles; // a setup from before 2.0
+  if (!got[WELCOMED] && !cameFrom1) await store.set({ [WELCOMED]: true }); // a new install, before its first setup is saved
   await loadWidgets((got.state?.profiles || []).flatMap((p) => p?.widgets || []).map((w) => w?.type)).catch((e) => note('downloaded widgets not loaded', e));
   const firstApps = !got.state?.notesAdded || !got.state?.todoAdded || !got.state?.scriptsAdded; // Notes, To-do or Scripts was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
@@ -3610,7 +3614,10 @@ async function boot() {
   setTimeout(showPage, 1500);
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   setTimeout(() => showUpdate(), 1500); // after the page has settled
-  setTimeout(() => sayUpdated(), 900);
+  if (cameFrom1) { // the welcome says it, so no "Updated" note as well
+    store.remove(JUST_UPDATED);
+    setTimeout(() => import('./whats-new.js').then((m) => m.showWhatsNew(WELCOMED)).catch((e) => note('welcome not shown', e)), 700);
+  } else setTimeout(() => sayUpdated(), 900);
 
   setTimeout(() => { booted = true; document.body.classList.add('settled'); }, 600);
   setTimeout(() => requestIdleCallback(lateStyles), 1200);
