@@ -1,0 +1,32 @@
+{
+  "eyes": {
+    "name": "Eye break",
+    "description": "It watches your mouse and gets sleepy when your eyes need a rest.",
+    "group": "Focus and breaks",
+    "size": "2x2",
+    "sizes": ["2x2", "4x2"],
+    "version": 1,
+    "needs": "1.0.1",
+    "files": ["widget.js", "widget.css"]
+  },
+  "coffee": {
+    "name": "Coffee",
+    "description": "Tap the mug for each one you drink. Works for tea too.",
+    "group": "Focus and breaks",
+    "size": "2x2",
+    "sizes": ["2x2", "4x2", "4x4"],
+    "version": 1,
+    "needs": "1.0.1",
+    "files": ["widget.js", "widget.css"]
+  },
+  "pinterest": {
+    "name": "Pinterest",
+    "description": "Fresh pins from boards or accounts you pick.",
+    "group": "At a glance",
+    "size": "4x4",
+    "sizes": ["2x2", "4x2", "4x4"],
+    "version": 1,
+    "needs": "1.0.1",
+    "files": ["widget.js", "widget.css", "feed.js"]
+  }
+}

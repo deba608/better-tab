@@ -1,0 +1,10 @@
+/* Year */
+.widget.theme-own.type-year { background: #141417; color: #fff; border-color: transparent; }
+
+.type-year .dw { padding: calc(var(--u) * 9); }
+.dw-year { flex: 1; min-height: 0; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); place-items: center; }
+.dw-year i { width: var(--dot); height: var(--dot); border-radius: 50%; background: currentColor; }
+.dw-year .off { opacity: .14; }
+.dw-year .now { background: #ff5a36; scale: 1.35; box-shadow: 0 0 calc(var(--dot) * 1.6) rgba(255,90,54,.75); animation: dw-glow 2.6s ease-in-out infinite alternate; }
+.bg-clear .dw-year .off { opacity: .28; }
+@keyframes dw-glow { to { box-shadow: 0 0 calc(var(--dot) * .5) rgba(255,90,54,.35); } }

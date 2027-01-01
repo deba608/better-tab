@@ -60,7 +60,9 @@
    * adapter: {
    *   service, settingKey, minLength,
    *   video(): HTMLVideoElement | null    — the programme (not an ad), or null
-   *   key(): string                       — identifies what's playing (changes → save at once)
+   *   key(): string                       — identifies what's playing (changes → save at once);
+   *                                         the path of its url, or '' outside the player
+   *   givesNext: true                     — when a new episode starts, describe() is right about it
    *   describe(video): Promise<{ title, sub?, season?, episode?, episodeTitle?, poster, url }>
    * }
    */
@@ -68,6 +70,9 @@
     const KEY = 'watch:' + adapter.service;
     const store = chrome.storage.local;
     let enabled = true, lastSave = 0, lastKey = '', saving = false;
+    let here = '', from = '';   // what the player is on, and what it came straight from
+    const pathOf = (url) => { try { return new URL(url).pathname; } catch { return null; } };
+    const where = () => { const k = adapter.key(); if (k !== here) { from = here; here = k; } };
     const readEnabled = (st) => st?.settings?.[adapter.settingKey] !== false;
     store.get('state').then(({ state }) => { enabled = readEnabled(state); }).catch(() => {});
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.state) enabled = readEnabled(ch.state.newValue); });
@@ -76,6 +81,7 @@
       if (!enabled || saving || !alive()) return;
       const v = adapter.video();
       if (!v) return;
+      where();
       const key = adapter.key();
       const now = Date.now();
       if (!force && key === lastKey && now - lastSave < 15000) return;
@@ -83,6 +89,19 @@
       try {
         const info = await adapter.describe(v);
         if (!info || !info.url) return;
+        // The next episode, started straight after the last one's credits or from its card: until
+        // you've watched a little of it, keep the last one, marked as finished, so the new tab
+        // still offers this one as next.
+        if (v.currentTime / v.duration <= 0.01) {
+          const last = (await store.get(KEY))[KEY];
+          const straight = from && pathOf(last?.url) === from, offered = pathOf(last?.next?.ep?.url) === key;
+          if ((straight || offered) && (last.done || last.position / last.duration >= 0.8)) {
+            const { title, season = null, episode, episodeTitle = '', poster, url } = info;
+            const next = last.next?.ep?.episode ? last.next : adapter.givesNext && episode ? { at: now, ep: { title, season, episode, episodeTitle, poster, url, duration: Math.round(v.duration) } } : last.next?.ep ? last.next : undefined;
+            if (!last.done || next !== last.next) await store.set({ [KEY]: { ...last, done: true, updatedAt: now, next } });
+            return;
+          }
+        }
         await store.set({
           [KEY]: {
             service: adapter.service,
@@ -101,7 +120,7 @@
       }
     }
 
-    setInterval(() => { const v = adapter.video(); if (v && !v.paused) save(); }, 2000);
+    setInterval(() => { where(); const v = adapter.video(); if (v && !v.paused) save(); }, 2000);
     for (const ev of ['playing', 'pause', 'ended', 'seeked']) {
       document.addEventListener(ev, (e) => { if (e.target instanceof HTMLVideoElement) setTimeout(() => save(true), 300); }, true);
     }

@@ -1,13 +1,13 @@
-/* Google apps menu: Google G button in the same frosted glass circle as the other top bar buttons */
-#gappsBtn { margin-left: 10px; }
-#gappsBtn svg { display: block; width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .22)); }
+#gappsBtn { color: #fff; }
+#gappsBtn[aria-pressed="true"] { background: rgba(255, 255, 255, .28); } /* open: the G stays white */
 
 #gappsPanel {
-  position: absolute; top: 76px; right: 80px; width: 324px;
+  position: absolute; top: 76px; right: 26px; width: 324px;
   max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain;
   padding: 10px; border-radius: 24px;
-  background: var(--glass-strong); border: 1px solid var(--stroke);
-  backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%);
+  /* plain grey, not --glass-strong (which leans teal), and no saturate(): no colour of its own */
+  background: rgba(24, 24, 24, .72); border: 1px solid var(--stroke);
+  backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
   color: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
 }
 #gappsPanel[hidden] { display: none; }
@@ -45,20 +45,16 @@
 .gapp { padding-top: 13px; padding-bottom: 13px; }
 .gapps-group + .gapps-group { margin-top: 14px; padding-top: 14px; }
 
-/* compact: scale menu to 85%, keeping it anchored to the button's right edge
-   (26px bar padding + 44px settings button + 10px gap = 80px) */
-#gappsPanel { zoom: .85; top: calc(76px / .85); right: calc(80px / .85); }
+/* compact: scale menu to 85%, keeping its position under the button */
+#gappsPanel { zoom: .85; top: calc(76px / .85); right: calc(26px / .85); }
 
 /* editing favourites */
 .gapps-head { display: flex; align-items: center; justify-content: space-between; margin-right: 6px; }
 .gapps-edit { min-width: 32px; height: 32px; padding: 0 9px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .12); color: inherit; font: inherit; font-size: 12px; display: grid; place-items: center; cursor: pointer; }
-.gapps-edit:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
 .gapps-grid { min-height: 60px; }
 .gapp { position: relative; }
 .gapp-badge { position: absolute; top: 6px; right: 18px; width: 18px; height: 18px; line-height: 17px; border-radius: 50%; background: #fff; color: #111; font-size: 14px; text-align: center; }
-
-/* minimal look: keep the open menu visible even when the pointer leaves the top bar */
-body.minimal .topbar:has(#gappsPanel:not([hidden])) > * { opacity: 1; }
+.gapps-edit:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
 
 /* frosted scrollbar: a slim glass pill on a clear track, inset inside the rounded panel */
 #gappsPanel::-webkit-scrollbar { width: 10px; height: 10px; }

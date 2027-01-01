@@ -45,7 +45,7 @@
     let changed = false;
     const put = (key, rec) => {
       const old = cards[key];
-      if (old && old.title === rec.title && old.img === rec.img && old.episode === rec.episode) return;
+      if (old && old.title === rec.title && old.img === rec.img && old.episode === rec.episode && old.path === rec.path) return;
       cards[key] = { ...old, ...rec, at: Date.now() };
       changed = true;
     };
@@ -58,7 +58,7 @@
         if (!alt || GENERIC.test(alt) || /^(live|new|free)$/i.test(alt) || !/^https:\/\/[^/]*hotstar/.test(src)) continue;
         // A show's own title artwork (alt = the show's name): remember the proper name.
         if (info.showId && W.norm(alt) === W.norm(info.show)) { put('show:' + info.showId, { title: alt.slice(0, 100), img: bigger(src) }); continue; }
-        if (info.watch && info.id) put(info.id, { title: alt.slice(0, 100), img: bigger(src), ...(seText(a.innerText) || {}) });
+        if (info.watch && info.id) put(info.id, { title: alt.slice(0, 100), img: bigger(src), ...(seText(a.innerText) || {}), ...(info.kind === 'shows' ? { show: info.showId, path: new URL(a.href).pathname } : {}) });
       }
     }
     // On a show's page, its name is the alt of the big title artwork.
@@ -95,6 +95,8 @@
     }
     return null;
   }
+  // The player's menu stays on the page while it's hidden. Unknown (null) until it's there.
+  const hasNext = () => (document.querySelector('[data-testid="player-menu"]') ? !!document.querySelector('.icon-next-line') : null);
   // The page's own preview image, only when the page was opened directly at this address.
   function pageImage() {
     const url = document.querySelector('meta[property="og:url"]')?.content || '';
@@ -111,7 +113,8 @@
       if (!p?.watch) return null;
       return W.longestPlaying(5 * 60);
     },
-    key: () => location.pathname + location.search,
+    key: () => (parse(location.href)?.watch ? location.pathname : ''),
+    givesNext: true,
     async describe() {
       await loaded;
       if (!document.hidden) learn(); // pick up cards on the watch page itself (episode lists); in a hidden tab, what was learned while it showed
@@ -136,6 +139,8 @@
         sub: se ? '' : episodeTitle.slice(0, 60),
         poster: card.img || pageImage() || show.img || '',
         url,
+        show: p.showId,
+        hasNext: hasNext(), // the newest episode has no Next Episode button
       };
     },
   });

@@ -1,0 +1,80 @@
+/* The planner's themes (the round button at the top right goes through them in this order; TINTS in js/planner-core.js names them). One block each.
+   --bg-l: the gradient in light mode, --bg-d: in dark mode. Each has its own shape: where the light sits and how it spreads.
+   Light mode has white words at the top left, so keep that corner no lighter than it is.
+   --t-glass: the see-through panels in light mode. --t-ink: words and chosen things in light mode, as r,g,b.
+   --p-..: the ten colours for events, posts, habits, boxes and so on, and the ink on top of them. What's saved is always Lavender's colour; each theme shows its own.
+   --t-mid: ticks and small touches. --t-acc: chosen things in dark mode. --t-night: what dark cards and popups are made of. */
+/* Falls across the page, corner to corner. */
+body, [data-tint="lavender"] {
+  --bg-l: radial-gradient(70% 85% at 0% 100%, #dcd2f3, #dcd2f300 70%), linear-gradient(222deg, #7f7dbf, #9a98d0 48%, #b9b8de);
+  --bg-d: radial-gradient(70% 85% at 0% 100%, #0d0a18, #0d0a1800 70%), linear-gradient(222deg, #54499c, #2d2557 46%, #161329);
+  --t-glass: rgba(101,98,166,.58); --t-ink: 53,38,74; --t-mid: #7a7bb8; --t-acc: #d0f96c; --t-night: #171329;
+  --p-deep: #7a7bb8; --p-lime: #d0f96c; --p-mint: #a5ecc8; --p-peach: #ffd3a3; --p-sky: #a9d4fb; --p-lilac: #cdbcf7; --p-yellow: #ffe27a; --p-coral: #ffb59f; --p-rose: #f5b8d0; --p-grey: #dcdce8; --p-ink: #211830;
+}
+/* A rose garden at dusk: deep rose at the top left, opening to a peach glow at the right, lilac below. Goes with its moving picture on Today. */
+[data-tint="pink"] {
+  --bg-l: radial-gradient(80% 95% at 100% 62%, #ffd9d2, #ffcbc6aa 38%, #ffcbc600 78%), radial-gradient(60% 60% at 0% 100%, #c79ac6, #c79ac600 76%), linear-gradient(120deg, #c4617c, #d9798f 34%, #eb9ca6 66%, #fbbcba);
+  --bg-d: radial-gradient(80% 95% at 100% 40%, #a84a66, #a84a6600 78%), radial-gradient(60% 60% at 0% 100%, #5d3866, #5d386600 76%), linear-gradient(120deg, #1f1232, #2f1838 50%, #451d3c);
+  --t-glass: rgba(140,48,84,.55); --t-ink: 97,32,60; --t-mid: #c9536f; --t-acc: #ffb0b4; --t-night: #251329;
+  --p-deep: #a8466a; --p-lime: #ffb9c4; --p-mint: #e6c5e6; --p-peach: #ffd2bf; --p-sky: #d8c6f2; --p-lilac: #dfa9d6; --p-yellow: #ffe9b0; --p-coral: #ffab9c; --p-rose: #f78ca6; --p-grey: #f5e0e0; --p-ink: #3f1227;
+}
+/* A sunny hill under a pale sky, and the same hill by moonlight. Goes with the moving picture on Today (js/scene-meadow.js). */
+[data-tint="meadow"] {
+  --bg-l: radial-gradient(75% 60% at 100% 0%, #a9cdd2, #a9cdd200 76%), linear-gradient(168deg, #7da488, #92b57b 42%, #b4cd8b 74%, #e4ecc3);
+  --bg-d: radial-gradient(50% 46% at 62% 0%, #3f5f7d, #3f5f7d00 78%), linear-gradient(174deg, #16263c, #1a3140 44%, #1c3a35 78%, #21442f);
+  --t-glass: rgba(56,98,70,.56); --t-ink: 26,56,38; --t-mid: #6d9a50; --t-acc: #d3ea93; --t-night: #13232a;
+  --p-deep: #4f8159; --p-lime: #d5ec86; --p-mint: #aadcae; --p-peach: #ffdba2; --p-sky: #a6d5e6; --p-lilac: #cdcff1; --p-yellow: #f8e98c; --p-coral: #f8bf9b; --p-rose: #f2c1c9; --p-grey: #e0e7d6; --p-ink: #16301f;
+}
+/* Sky (its id is still mist): a clear blue day that gets paler towards the ground, and a moonlit night. Goes with js/scene-sky.js. */
+[data-tint="mist"] {
+  --bg-l: radial-gradient(70% 55% at 100% 0%, #7dc8ff, #7dc8ff00 76%), linear-gradient(176deg, #4d9fe2, #6db9f5 38%, #93d2ff 68%, #d3eafc);
+  --bg-d: radial-gradient(48% 50% at 84% 0%, #5b83c4, #5b83c400 78%), linear-gradient(176deg, #0f1a38, #16264b 40%, #1f3560 74%, #2b4775);
+  --t-glass: rgba(24,92,156,.54); --t-ink: 16,50,86; --t-mid: #3b8fd4; --t-acc: #ffe28c; --t-night: #131f3c;
+  --p-deep: #2f7cbf; --p-lime: #ffe694; --p-mint: #aee8d4; --p-peach: #ffd5ac; --p-sky: #a6dbff; --p-lilac: #cfd1fb; --p-yellow: #fff0a8; --p-coral: #ffc0a9; --p-rose: #fac8d9; --p-grey: #dde8f1; --p-ink: #0f2c4a;
+}
+/* Bands of light over a green sky. */
+[data-tint="aurora"] {
+  --bg-l: radial-gradient(85% 42% at 78% 4%, #98e6bb, #98e6bb00 75%), radial-gradient(55% 60% at 100% 74%, #9aa6ea, #9aa6ea00 74%), radial-gradient(60% 46% at 40% 58%, #7fdcc0aa, #7fdcc000 74%), linear-gradient(165deg, #2f7c84, #459688 55%, #6fbfa4);
+  --bg-d: radial-gradient(85% 40% at 78% 0%, #2a8f6e, #2a8f6e00 76%), radial-gradient(50% 60% at 100% 74%, #433c8c, #433c8c00 74%), radial-gradient(58% 44% at 34% 52%, #17606688, #17606600 74%), linear-gradient(165deg, #0b1a20, #0c2023 55%, #091317);
+  --t-glass: rgba(24,88,90,.58); --t-ink: 14,52,54; --t-mid: #2f8a80; --t-acc: #a6f5c8; --t-night: #0d1f22;
+  --p-deep: #27786f; --p-lime: #b4f5a4; --p-mint: #8aebc2; --p-peach: #f4e6a2; --p-sky: #8eddf0; --p-lilac: #b2c0f8; --p-yellow: #dff68a; --p-coral: #f9c5a0; --p-rose: #d2b7f3; --p-grey: #d1e4e1; --p-ink: #08282a;
+}
+/* A reading corner in autumn: dark wood at the top left, firelight at the right, the pages of a book below. Goes with its moving picture on Today. */
+[data-tint="mocha"] {
+  --bg-l: radial-gradient(75% 85% at 100% 8%, #eeb274, #e0a26a99 40%, #e0a26a00 78%), radial-gradient(70% 60% at 100% 100%, #f5e6c6, #f5e6c600 78%), radial-gradient(50% 50% at 0% 100%, #8f9468, #8f946800 78%), linear-gradient(140deg, #7a4a32, #97633f 40%, #bd8c60 72%, #dcb98c);
+  --bg-d: radial-gradient(60% 80% at 100% 60%, #a3481f, #a3481f00 78%), radial-gradient(50% 50% at 12% 0%, #3a3042, #3a304200 78%), linear-gradient(150deg, #1f1510, #2a1a12 50%, #1a100c);
+  --t-glass: rgba(82,44,26,.58); --t-ink: 74,38,20; --t-mid: #b4602e; --t-acc: #ffbe72; --t-night: #21150f;
+  --p-deep: #8c4a28; --p-lime: #f6c77c; --p-mint: #bccb9c; --p-peach: #f7bd8a; --p-sky: #c5d0c4; --p-lilac: #dcb49c; --p-yellow: #f7e3a6; --p-coral: #ee9668; --p-rose: #e5a596; --p-grey: #eadfcc; --p-ink: #2e170c;
+}
+/* Soft greys with steel blue and a little amber: nothing dark in light mode. Dark mode is deep, with blue, bronze and green tones in the black. More in mono.css. */
+[data-tint="mono"] {
+  --bg-l: radial-gradient(60% 70% at 100% 0%, #d3dbe5, #d3dbe500 78%), radial-gradient(60% 60% at 0% 100%, #ead9c4, #ead9c400 76%), linear-gradient(160deg, #e3e4e6, #e6e4e0);
+  --bg-d: radial-gradient(60% 72% at 96% 0%, #24405f, #24405f00 76%), radial-gradient(56% 60% at 6% 100%, #452a14, #452a1400 78%), linear-gradient(200deg, #131c28, #0f141c 50%, #15110f);
+  --t-glass: rgba(251,250,248,.74); --t-ink: 62,72,86; --t-mid: #6d8aa6; --t-acc: #ffb454; --t-night: #10161f; --wood: #cdd6e0; --paper: #faf8f5; --steel: #6f8ba6;
+  --p-deep: #7f99b3; --p-lime: #dbe08e; --p-mint: #a5d8c4; --p-peach: #f7c78f; --p-sky: #a8d0ee; --p-lilac: #c6c1ee; --p-yellow: #f4da86; --p-coral: #f3ac90; --p-rose: #ebb3c0; --p-grey: #d3d8df; --p-ink: #3b4654;
+}
+/* Made from a theme's ten colours: water and what fills it, sleep, and money that came in. */
+body { --p-deep-d: color-mix(in oklab, var(--p-deep) 88%, #fff); --p-sea: oklch(from var(--p-sky) calc(l - .055) calc(c + .035) h); --p-dusk: oklch(from var(--p-lilac) calc(l - .1) calc(c + .045) h); --p-in: oklch(from var(--p-mint) calc(l - .08) calc(c + .03) h); --p-leaf: oklch(from var(--p-mint) calc(l - .14) calc(c + .05) h); --p-sun: oklch(from var(--p-peach) calc(l - .1) calc(c + .06) h); }
+/* Each theme as a small dot, for the list a right click on the theme button opens. */
+body { --hue-lavender: linear-gradient(222deg,#7f7dbf,#dcd2f3); --hue-pink: linear-gradient(222deg,#d0607c,#ffd6d0); --hue-meadow: linear-gradient(222deg,#7fabbd,#93ad4f); --hue-mist: linear-gradient(222deg,#5fb0ee,#e2f1fd); --hue-aurora: linear-gradient(222deg,#2f7c84,#98e6bb); --hue-mocha: linear-gradient(222deg,#7a4a32 20%,#eeb274 60%,#f5e6c6); --hue-mono: linear-gradient(222deg,#a9b9ca 48%,#ffc87c 49%); }
+/* Saved colours, in the theme's version of them. */
+body.planner [style*="--c:#7a7bb8"], body.planner [style*="--c: #7a7bb8"] { --c: var(--p-deep) !important; }
+body.planner [style*="--c:#d0f96c"], body.planner [style*="--c: #d0f96c"] { --c: var(--p-lime) !important; }
+body.planner [style*="--c:#a5ecc8"], body.planner [style*="--c: #a5ecc8"] { --c: var(--p-mint) !important; }
+body.planner [style*="--c:#ffd3a3"], body.planner [style*="--c: #ffd3a3"] { --c: var(--p-peach) !important; }
+body.planner [style*="--c:#a9d4fb"], body.planner [style*="--c: #a9d4fb"] { --c: var(--p-sky) !important; }
+body.planner [style*="--c:#cdbcf7"], body.planner [style*="--c: #cdbcf7"] { --c: var(--p-lilac) !important; }
+body.planner [style*="--c:#ffe27a"], body.planner [style*="--c: #ffe27a"] { --c: var(--p-yellow) !important; }
+body.planner [style*="--c:#ffb59f"], body.planner [style*="--c: #ffb59f"] { --c: var(--p-coral) !important; }
+body.planner [style*="--c:#f5b8d0"], body.planner [style*="--c: #f5b8d0"] { --c: var(--p-rose) !important; }
+body.planner [style*="--c:#dcdce8"], body.planner [style*="--c: #dcdce8"] { --c: var(--p-grey) !important; }
+body.planner [style*="--c:#8fdcd6"] { --c: color-mix(in oklab, var(--p-mint), var(--p-sky)) !important; }
+body.planner [style*="--c:#8f90d6"] { --c: color-mix(in oklab, var(--p-deep) 55%, var(--p-lilac)) !important; }
+body.planner [style*="--c:#d9b48f"] { --c: color-mix(in oklab, var(--p-peach) 80%, var(--p-deep)) !important; }
+body.planner [style*="--c:#ef9aa8"] { --c: color-mix(in oklab, var(--p-coral), var(--p-rose)) !important; }
+body.planner [style*="--c:#cfcfdf"] { --c: var(--p-grey) !important; }
+body.planner [style*="--c:#d5d8e0"] { --c: var(--p-grey) !important; }
+/* Paper in these is a touch warmer than white, like the pages of the book and the lit petals. */
+body.pl-light[data-tint="mocha"] .pl { --paper: #fffaef; } body.pl-light[data-tint="pink"] .pl { --paper: #fffafa; }
+body.pl-light:is([data-tint="mocha"], [data-tint="pink"]) .pl :is(.pc.paper, .pl-w.widget.theme-own, .pg-card, .cl-panel) { --c: var(--paper); --card: var(--paper); --bg: var(--paper); }
+body.pl-light:is([data-tint="mocha"], [data-tint="pink"]) .pl .pg-card { background: var(--paper); }

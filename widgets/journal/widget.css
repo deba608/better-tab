@@ -1,0 +1,17 @@
+/* Journal */
+.widget.theme-own.type-journal { background: #f6efe2; color: #33291d; border-color: rgba(0,0,0,.04); }
+.type-journal .dw { --a: #63e6ad; --on: #10251a; }
+.type-journal.theme-own .dw { --a: #33291d; --on: #f6efe2; }
+.type-journal textarea { flex: 1; min-height: 0; width: 100%; margin: calc(var(--u) * 5) 0; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: 450 calc(var(--u) * 7.6)/1.5 Inter, system-ui, sans-serif; user-select: text; scrollbar-width: none; }
+.type-journal textarea::placeholder { color: var(--mut); }
+.jw-nav { display: flex; margin: calc(var(--u) * -2) calc(var(--u) * -3) 0 0; }
+.dw .jw-go { width: calc(var(--u) * 13); height: calc(var(--u) * 13); display: grid; place-items: center; border-radius: 50%; }
+.dw .jw-go:hover:not(:disabled) { background: var(--soft); }
+.jw-go svg { width: 58%; height: 58%; }
+/* The five faces, here and in planner mode */
+.jm { flex: none; display: flex; justify-content: space-between; max-width: calc(var(--u, 1.8px) * 96); }
+.jm button { width: calc(var(--u, 1.8px) * 14); height: calc(var(--u, 1.8px) * 14); border: 0; padding: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: .5; transition: opacity .15s, background .2s, scale .3s cubic-bezier(.3,1.5,.5,1); }
+.jm svg { display: block; width: 100%; height: 100%; }
+.jm button:hover { opacity: 1; scale: 1.1; }
+.jm button[aria-checked="true"] { opacity: 1; background: var(--a); color: var(--on); scale: 1.1; }
+.jm button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; opacity: 1; }

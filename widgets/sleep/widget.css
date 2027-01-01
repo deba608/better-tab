@@ -1,0 +1,65 @@
+/* Sleep: a sun that gets as far out of bed as you slept. You pull it up. */
+.widget.theme-own.type-sleep { background: #b9a3c4; color: #fff; border: 0; }
+.type-sleep .dw { padding: 0; }
+.type-sleep .w-body { border-radius: inherit; }
+.size-2x2 .sr { --e: 63%; --r: calc(var(--u) * 27); }
+.size-4x2 .sr { --e: 68%; --r: calc(var(--u) * 30.5); --x: 73%; }
+.size-2x4 .sr { --e: 57%; --r: calc(var(--u) * 32); }
+.size-4x4 .sr { --e: 62%; --r: calc(var(--u) * 50); }
+.sl-glass { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 5); padding: 0 calc(var(--u) * 9); }
+.sl-n { font-size: calc(var(--u) * 17); font-weight: 700; letter-spacing: -.045em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.size-2x2 .sl-long { font-size: calc(var(--u) * 14.2); }
+.sl-n small { margin-left: .05em; font-size: .52em; font-weight: 600; letter-spacing: 0; opacity: .62; }
+.sl-say { min-width: 0; font-size: calc(var(--u) * 7); font-weight: 600; white-space: nowrap; }
+.sl-sub { font-size: calc(var(--u) * 6.4); opacity: .78; white-space: nowrap; }
+.sl-ask { flex: 1; text-align: center; } .sl-ask .sl-say { font-size: calc(var(--u) * 8); } .sl-ask .sl-sub { margin-top: calc(var(--u) * 1); }
+/* wide: the hours are in the sky */
+.size-4x2 .sl-glass { padding: 0 calc(var(--u) * 11); } .size-4x2 .sl-say { font-size: calc(var(--u) * 7.8); } .size-4x2 .sl-ask { text-align: left; }
+.size-4x2 .sr-top { left: calc(var(--u) * 11); top: calc(var(--u) * 10); font-size: calc(var(--u) * 31); }
+.size-4x2 .sr-week { --b: calc(var(--u) * 4); flex: none; width: calc(var(--u) * 46); height: calc(var(--u) * 14); }
+/* tall and large: everything on the glass */
+:is(.size-2x4, .size-4x4) .sl-glass { flex-direction: column; align-items: stretch; justify-content: center; gap: calc(var(--u) * 8); }
+.sl-row { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 4); } .sl-row > div { min-width: 0; }
+.size-2x4 .sl-row { align-items: flex-start; flex-direction: column; } .size-2x4 .sl-n { font-size: calc(var(--u) * 21); } .size-2x4 .sl-sub { font-size: calc(var(--u) * 6.8); }
+.size-2x4 .sr-week { --b: calc(var(--u) * 5.5); } .size-4x4 .sr-week { --b: calc(var(--u) * 6); }
+:is(.size-2x4, .size-4x4) .sr-week { --d: calc(var(--u) * 9); height: calc(var(--u) * 27); margin: 0 calc(var(--u) * -3); } :is(.size-2x4, .size-4x4) .sl-ask { flex: none; }
+.sr-week small { height: calc(var(--u) * 9); padding-top: calc(var(--u) * 2.4); font-size: calc(var(--u) * 5.8); line-height: 1.1; opacity: .72; } .sr-week .now small { opacity: 1; font-weight: 700; }
+.size-4x4 .sl-glass { padding: 0 calc(var(--u) * 14); gap: calc(var(--u) * 9); } .size-4x4 .sl-n { font-size: calc(var(--u) * 30); } .size-4x4 .sl-row > div { text-align: right; } .size-4x4 .sl-say { font-size: calc(var(--u) * 9); } .size-4x4 .sl-sub { font-size: calc(var(--u) * 7.4); } .size-4x4 .sl-ask { text-align: center; }
+
+/* ---------- the sun behind frosted glass ----------
+   The Sleep widget and the planner's sleep cards. sunrise.js moves it.
+   Whoever shows it says where: --e the glass's top edge, --r the sun's radius, --x its middle. */
+.sr { --e: 63%; --r: 27cqw; --x: 50%; --sr-sky: linear-gradient(180deg, var(--sr-s1), var(--sr-s2) 62%, var(--sr-s3)); position: absolute; inset: 0; border-radius: inherit; overflow: hidden; color: var(--sr-ink); cursor: var(--sr-cur, inherit); isolation: isolate; }
+.sr-sky, .sr-sky > * { position: absolute; }
+.sr-sky { inset: 0; z-index: 0; background: var(--sr-sky); pointer-events: none; }
+.sr-sky > i { width: var(--z); height: var(--z); border-radius: 50%; background: #fff; scale: max(0, .9 - var(--sr-q) * 1.35); opacity: .85; animation: sr-star 5s ease-in-out infinite; animation-delay: calc(var(--i) * -.9s); }
+@keyframes sr-star { 50% { opacity: .3; } }
+.sr-halo, .sr-ball, .sr-soft { position: absolute; left: var(--x); width: calc(var(--r) * 2 * var(--s, 1)); aspect-ratio: 1; border-radius: 50%; }
+.sr-halo { --s: 2.6; top: var(--e); background: radial-gradient(closest-side, var(--sr-c2) 34%, color-mix(in srgb, var(--sr-c2) 62%, transparent) 52%, color-mix(in srgb, var(--sr-c2) 26%, transparent) 72%, color-mix(in srgb, var(--sr-c2) 7%, transparent) 88%, transparent); opacity: calc(.38 + var(--sr-q) * .6); transform: translate(-50%, calc(-50% + var(--sr-y) * var(--r))); }
+.sr-up { inset: 0 0 auto; height: var(--e); overflow: hidden; }
+.sr-ball { top: 100%; margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); background: radial-gradient(circle calc(var(--r) * 1.7) at 38% 30%, var(--sr-c2), var(--sr-c1)); transform: translateY(calc(var(--sr-y) * var(--r))); }
+.sr-ball svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; color: var(--sr-face); animation: sr-bob 4.800s ease-in-out infinite; }
+.sr-eyes ellipse { fill: currentColor; stroke: none; } .sr-mouth { stroke-width: 5; } .sr-chk { fill: #ff6b4a; stroke: none; filter: blur(4px); }
+@keyframes sr-bob { 50% { transform: translateY(1.6%); } }
+.sr-low { inset: var(--e) 0 0; overflow: hidden; }
+.sr-low::before, .sr-low::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.sr-low::before { background: linear-gradient(180deg, rgba(255,255,255,calc(.16 + var(--sr-q) * .2)), rgba(255,255,255,calc(.22 + var(--sr-q) * .34))); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6); opacity: calc(1 - var(--sr-night)); }
+.sr-low::after { background: linear-gradient(180deg, rgba(70,42,92,.34), rgba(70,42,92,.5)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.42); opacity: var(--sr-night); }
+.sr-soft { --s: 1.28; top: 0; background: radial-gradient(closest-side, var(--sr-c1) 52%, color-mix(in srgb, var(--sr-c1) 62%, transparent) 74%, color-mix(in srgb, var(--sr-c1) 18%, transparent) 88%, transparent); opacity: .78; transform: translate(-50%, calc(-50% + var(--sr-y) * var(--r))); }
+.sr-glass { position: absolute; z-index: 1; inset: var(--e) 0 0; }
+.sr-top { position: absolute; z-index: 1; color: var(--sr-top); }
+.sr-glass, .sr-top { transition: color calc(var(--sr-t) * .3s); } .sr-low::before, .sr-low::after { transition: opacity calc(var(--sr-t) * .5s); } /* --sr-t is 0 while it's just being put there */
+/* What you pull: the sun itself, also where it's behind the glass. */
+.sr-pull { position: absolute; z-index: 2; left: var(--x); top: var(--e); width: calc(var(--r) * 2); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, calc(-50% + var(--sr-y) * var(--r))); cursor: var(--sr-cur, grab); touch-action: none; outline: 0; }
+.sr-pull:focus-visible { outline: var(--sr-ring, 2px) solid #fff; outline-offset: 2px; }
+:is(.widget:not(.theme-own) .sr, .sr-bare) .sr-soft { opacity: .5; }
+/* The nights: a bar each, today's in the sun's own colour. */
+.sr-week { display: flex; align-items: flex-end; } .sr-week > * { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-style: normal; }
+.sr-week u { width: var(--b); height: calc(var(--b) + var(--f) * (100% - var(--b) - var(--d, 0px))); border-radius: 99px; background: currentColor; opacity: calc(.2 + var(--sr-night) * .12); transition: height .4s cubic-bezier(.2,.8,.2,1); } .sr-week .now u { background: color-mix(in srgb, var(--sr-c2) calc(var(--sr-night) * 100%), var(--sr-c1)); opacity: 1; }
+/* Without a sky of its own: on glass, in the dark, and on nothing. */
+:is(.widget:not(.theme-own) .sr, .sr-bare) { --sr-sky: none; color: inherit; } :is(.widget:not(.theme-own) .sr, .sr-bare) .sr-halo { --s: 2.3; opacity: calc(.16 + var(--sr-q) * .26); }
+:is(.widget:not(.theme-own) .sr, .sr-bare) .sr-top { color: inherit; }
+:is(.widget:not(.theme-own) .sr, .sr-bare) .sr-low::before { opacity: 0; } :is(.widget:not(.theme-own) .sr, .sr-bare) .sr-low::after { opacity: 1; background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+.bg-clear .sr .sr-halo { --s: 1.85; }
+.bg-clear .sr .sr-low::after { background: rgba(12,16,20,.26); }
+@media (prefers-reduced-motion: reduce) { .sr-sky > i, .sr-ball svg { animation: none; } }

@@ -1,0 +1,58 @@
+/* The planner's Journal page (js/planner-journal.js): an open notebook, with the days before beside it.
+   What lies on the page looks as on the vision board (board.css). --g is a square of the paper and a line of writing. */
+.pl .pl-grid.jn-grid { grid-template-columns: minmax(0, 1fr) clamp(190px, 19%, 270px); grid-template-rows: minmax(0, 1fr); }
+.jn-grid > * { grid-column: auto !important; grid-row: auto !important; }
+.jn-acts { display: flex; gap: 8px; }
+.pl .jn-book .dw { padding: 0; gap: 0; }
+.jn { --g: calc(var(--u) * 14); --mark: 255,255,255; --k: 1; position: relative; flex: 1; min-height: 0; border-radius: inherit; overflow: hidden; outline: 0; }
+.pl.light .jn { --mark: var(--t-ink); }
+.jn-book, .jn-book :is(.w-body, .dw) { border-radius: 30px; }
+.jn-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; }
+.jn-sheet { position: relative; min-width: 480px; min-height: max(100%, var(--low, 0px)); display: flex; background: 0 0 / var(--g) var(--g); }
+.jn[data-pat="grid"] .jn-sheet { background-image: linear-gradient(rgba(var(--mark),.085) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--mark),.085) 1px, transparent 1px); }
+.jn[data-pat="dots"] .jn-sheet { background-image: radial-gradient(circle, rgba(var(--mark),.27) 1px, transparent 1.5px); }
+.jn[data-pat="lines"] .jn-sheet { background-image: linear-gradient(rgba(var(--mark),.12) 1px, transparent 1px); }
+/* the fold */
+.jn-sheet::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 76px; translate: -50% 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(50,36,100,.05) 34%, rgba(50,36,100,.13) 49.5%, rgba(255,255,255,.1) 50.5%, rgba(50,36,100,.04) 62%, transparent); }
+.jn-page { position: relative; width: 50%; display: flex; flex-direction: column; padding: calc(var(--g) * 1) calc(var(--g) * 1.6) 96px calc(var(--g) * 1.5); cursor: text; }
+.jn-head { flex: none; height: calc(var(--g) * 5); display: flex; flex-direction: column; cursor: default; }
+.jn-head .pl-big { font-family: Poppins, Urbanist, sans-serif; line-height: calc(var(--g) * 1.7); }
+.jn-head .pl-foot { margin-top: 0; align-items: center; }
+.jn-head .jm { --a: var(--sol); --on: var(--inv); margin: calc(var(--g) * .35) 0 0 -3px; width: calc(var(--u) * 90); }
+.jn-text { flex: 1; outline: 0; font: 500 calc(var(--u) * 8.6)/var(--g) Urbanist, Inter, system-ui, sans-serif; user-select: text; overflow-wrap: anywhere; caret-color: var(--act); }
+.pl.light .jn-text { caret-color: var(--t-mid); }
+.jn-text * { user-select: text; }
+.jn-text.jn-blank::before { content: attr(data-hint); float: left; height: 0; color: var(--mut); pointer-events: none; }
+.jl { position: relative; min-height: var(--g); white-space: pre-wrap; }
+.jl :is(span, font, b, i, u) { font: inherit !important; color: inherit !important; background: none !important; text-decoration: none !important; }
+.jl:not([data-t=""]) { padding-left: calc(var(--g) * 1.05); }
+.jl:not([data-t=""])::before { content: ''; position: absolute; }
+.jl[data-t="dot"]::before { left: calc(var(--g) * .28); top: calc(var(--g) * .5 - 2.5px); width: 6px; height: 6px; border-radius: 50%; background: var(--t-mid); }
+.jl:is([data-t="tick"], [data-t="done"])::before { left: 0; top: calc(var(--g) * .16); width: calc(var(--g) * .68); height: calc(var(--g) * .68); border-radius: calc(var(--g) * .22); box-shadow: inset 0 0 0 1.7px rgba(var(--ink-rgb),.36); transition: background .2s, box-shadow .2s; }
+.jl:is([data-t="tick"], [data-t="done"]):hover::before { box-shadow: inset 0 0 0 1.7px rgba(var(--ink-rgb),.6); }
+.jl[data-t="done"] { color: rgba(var(--ink-rgb),.48); text-decoration: line-through; text-decoration-thickness: 1.4px; }
+.jl[data-t="done"]::before { background: var(--act) !important; box-shadow: none !important; }
+.jl[data-t="done"]::after { content: ''; position: absolute; left: calc(var(--g) * .25); top: calc(var(--g) * .27); width: calc(var(--g) * .17); height: calc(var(--g) * .33); border: solid var(--act-on); border-width: 0 2px 2px 0; rotate: 42deg; }
+.jl.pop::before { animation: jl-pop .34s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes jl-pop { from { scale: .7; } }
+.jn-hint { position: absolute; left: 50%; right: 0; top: 42%; text-align: center; font-size: 14.5px; font-weight: 550; color: var(--mut); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.bare .jn-hint { opacity: 1; }
+.jn-items { position: absolute; z-index: 1; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.jn-head :is(.pl-steps, .jm button) { position: relative; z-index: 2; } /* never covered by a sticker */
+.jn .vb-photo.f-print { padding: 9px 9px 0; box-shadow: 0 1px 2px rgba(30,20,60,.2), 0 9px 22px rgba(30,20,60,.2); }
+.jn .f-print .vb-t { min-height: 36px; padding: 7px 3px 7px; font-size: 16px; }
+.jn .vb-note.hand { font-size: 18px; } .jn .vb-note { padding: 14px 16px; box-shadow: 0 1px 2px rgba(30,20,60,.14), 0 8px 18px rgba(30,20,60,.15); }
+.jn .vb-photo { touch-action: none; }
+.jn.drop { box-shadow: inset 0 0 0 2px var(--sol); }
+.pl .jn-own { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; margin-top: 10px; background: rgba(var(--ink-rgb),.08) !important; border-radius: 99px !important; font-size: 13.5px; font-weight: 600; }
+.jn-own svg { width: 18px; height: 18px; }
+/* a day in the list: its first picture, small */
+.pl .pl-w .jn-grid .pl-entry, .pl .jn-grid .pl-w .pl-entry { grid-template-columns: calc(var(--u) * 13) minmax(0, 1fr) auto; }
+.jn-grid .pl-entry > :is(img, u) { grid-column: 3; grid-row: 1 / span 2; }
+.jn-grid .pl-entry img { width: calc(var(--u) * 17); height: calc(var(--u) * 17); object-fit: cover; border: 2.5px solid #fff; border-radius: 4px; rotate: 4deg; background: #eee; box-shadow: 0 1px 5px rgba(30,20,60,.3); }
+.pl.few .jn-grid { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto; grid-auto-rows: auto; flex: none; }
+.pl.few .jn-book { height: max(420px, calc(100vh - 210px)) !important; } .pl.few .jn-grid .pl-entries { height: 300px !important; }
+@container (max-width: 700px) { .jn .vb-tools span { display: none; } }
+.jn-book .dw { container-type: inline-size; }
+.jn .vb-tools button { white-space: nowrap; }
+.pl:has(.jn) .pl-toast { bottom: 104px; }

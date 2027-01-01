@@ -1,0 +1,36 @@
+/* Focus candle. The frame and the lit panel are .lit-in in widgets/shared.css */
+.type-candle .cd-in { flex: 1; min-height: 0; }
+.cd-px { position: absolute; left: calc(var(--u) * 3); right: calc(var(--u) * 3); bottom: calc(var(--u) * 6); width: calc(100% - var(--u) * 6); height: calc(100% - var(--u) * 10); pointer-events: none; mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+.cd-time span { display: block; font-size: calc(var(--u) * 7); font-weight: 500; line-height: 1.3; opacity: .8; white-space: nowrap; }
+.dw .cd-time b { display: block; font-size: calc(var(--u) * 21); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+
+/* Small: the time over the light */
+.size-2x2 .cd-px { bottom: auto; top: calc(var(--u) * 3); height: calc(var(--u) * 54); }
+.cd-now { position: absolute; left: calc(var(--u) * 8); right: calc(var(--u) * 7); bottom: calc(var(--u) * 6.5); display: flex; align-items: flex-end; justify-content: space-between; }
+.size-2x2 .cd-time b { font-size: calc(var(--u) * 19); }
+.size-2x2 .cd-now .ring-btn { width: calc(var(--u) * 17); height: calc(var(--u) * 17); margin-bottom: calc(var(--u) * 1); }
+
+/* Wide: the panel on the left, the time beside it */
+.type-candle.size-4x2 .dw { flex-direction: row; gap: calc(var(--u) * 10); }
+.type-candle.size-4x2 .cd-in { flex: none; width: calc(var(--u) * 100); }
+.cd-side { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.size-4x2 .cd-side { justify-content: space-between; padding: calc(var(--u) * 4) 0 0; }
+.size-4x2 .cd-time b { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 28); }
+.size-4x2 .cd-side .ring-btn { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2); }
+.cd-pick { justify-content: flex-start; }
+.size-4x2 .cd-pick { gap: calc(var(--u) * 1.5); margin-bottom: calc(var(--u) * 4); }
+.size-4x2 .cd-pick .dw-pill { padding: 0 calc(var(--u) * 4.2); }
+.type-candle .dw .dw-pill[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #17181c; }
+.cd-end { color: var(--mut); height: calc(var(--u) * 14); line-height: calc(var(--u) * 14); }
+.size-4x2 .cd-end { margin-bottom: calc(var(--u) * 4) !important; }
+
+/* Large: the panel on top */
+.size-4x4 .cd-side { flex: none; height: calc(var(--u) * 53); padding: calc(var(--u) * 7) calc(var(--u) * 6) 0; }
+.size-4x4 .cd-time b { font-size: calc(var(--u) * 27); }
+.size-4x4 .cd-side .ring-btn { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 13); width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
+.size-4x4 :is(.cd-pick, .cd-end) { position: absolute; right: calc(var(--u) * 41); top: calc(var(--u) * 18.5); }
+
+.cd-shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.w-menu .cd-shapes button { display: grid; justify-items: center; gap: 6px; width: auto; padding: 10px 4px 8px; border-radius: 12px; background: rgba(255,255,255,.06); font-size: 12.5px; opacity: .65; }
+.w-menu .cd-shapes button[aria-pressed="true"] { opacity: 1; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 2px #fff; }
+.cd-shapes canvas { width: 52px; height: 52px; }

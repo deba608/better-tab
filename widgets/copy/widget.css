@@ -1,0 +1,73 @@
+/* Quick copy: plain type on white. The row you copy is marked like with a highlighter. */
+.widget.theme-own.type-copy { background: #fff; color: #111213; border-color: rgba(0,0,0,.05); }
+.type-copy .dw { --hl: #d8f24b; padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 4); }
+
+.cp-list { flex: 1; }
+.cp { position: relative; isolation: isolate; display: flex; height: calc(var(--u) * 21.5); scroll-snap-align: start; }
+.dw .cp-b { flex: 1; min-width: 0; height: 100%; display: grid; grid-template-columns: calc(var(--u) * 42) minmax(0, 1fr) auto; align-items: baseline; align-content: center; text-align: left; padding: 0 0 0 calc(var(--u) * 6); outline: none; }
+.dw .cp-b[data-a=edit] b { font-weight: 500; color: var(--mut); }
+.dw .cp-pen { flex: none; width: calc(var(--u) * 19); display: grid; place-items: center; color: inherit; opacity: 0; transition: opacity .12s; outline: none; }
+.cp-pen svg { width: calc(var(--u) * 8.5); height: calc(var(--u) * 8.5); }
+.widget:hover .cp-pen { opacity: .34; }
+.widget .cp:hover .cp-pen { opacity: .6; }
+@media (hover: none) { .cp-pen { opacity: .34 !important; } }
+.widget .cp .cp-pen:is(:hover, :focus-visible) { opacity: 1; }
+.cp-b > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp span { padding-right: calc(var(--u) * 4); font-size: calc(var(--u) * 7.2); color: var(--mut); transition: color .2s; }
+.dw .cp-b b { font-size: calc(var(--u) * 9.6); font-weight: 600; letter-spacing: -.02em; line-height: 1.35; }
+.cp em { padding-left: calc(var(--u) * 5); font-style: normal; font-size: calc(var(--u) * 7.2); font-weight: 600; opacity: 0; transition: opacity .12s; }
+.cp::after { content: ''; position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 6); bottom: 0; height: 1px; background: var(--line); }
+.cp::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * 1) 0; border-radius: calc(var(--u) * 5); background: var(--soft); opacity: 0; transition: opacity .12s; }
+.cp:is(:hover, :has(button:focus-visible))::before, .cp.no em { opacity: 1; }
+.cp.ok { color: #111213 !important; }
+.cp.ok::before { background: var(--hl); opacity: 1; animation: cp-mark .28s cubic-bezier(.3,.7,.3,1); }
+.cp.ok span { color: rgba(17,18,19,.62); }
+.cp.ok em { opacity: 1; align-self: center; }
+@keyframes cp-mark { from { clip-path: inset(0 100% 0 0 round 8px); } to { clip-path: inset(0 0 0 0 round 8px); } }
+
+.cp-new { position: relative; display: flex; align-items: center; height: calc(var(--u) * 21.5); padding: 0 calc(var(--u) * 6); }
+.dw .cp-new input { height: 100%; padding: 0; border-radius: 0; background: none; font-size: calc(var(--u) * 9.6); font-weight: 500; letter-spacing: -.02em; outline: none; caret-color: currentColor; }
+.dw .cp-new input::placeholder { color: color-mix(in srgb, currentColor 34%, transparent); }
+.cp-new span { flex: none; width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(var(--u) * 7.2); color: var(--mut); }
+.cp-new.on span { width: calc(var(--u) * 42); padding-right: calc(var(--u) * 4); animation: cp-name .32s cubic-bezier(.3,.8,.3,1); }
+@keyframes cp-name { from { font-size: calc(var(--u) * 9.6); color: inherit; } } /* the name shrinks to where it will stay */
+.cp-new.on input { animation: cp-value .32s ease-out; }
+@keyframes cp-value { from { opacity: 0; translate: calc(var(--u) * 6) 0; } }
+.dw :is(.cp-go, .cp-rm) { flex: none; width: calc(var(--u) * 14); height: calc(var(--u) * 14); display: grid; place-items: center; border-radius: calc(var(--u) * 4); color: inherit; opacity: .5; outline: none; transition: opacity .12s, background .12s; }
+.dw .cp-go { opacity: 1; }
+.dw :is(.cp-go, .cp-rm):is(:hover, :focus-visible) { opacity: 1; background: var(--soft); }
+.cp-go svg, .cp-rm svg, .cp em svg { display: block; width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+.dw .cp-new { padding-right: calc(var(--u) * 2.5); } /* under the pencils */
+.dw .cp-new:not(.on, :focus-within):has(input:placeholder-shown) .cp-go { opacity: 0; pointer-events: none; }
+.cp-full { height: calc(var(--u) * 21.5); display: flex; align-items: center; padding: 0 calc(var(--u) * 6); color: var(--mut); }
+
+/* Changing one: the row keeps its look, its two texts can be typed in */
+.dw .cp-edit input { width: 100%; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; outline: none; box-shadow: none; text-align: left; }
+.dw .cp-edit input[name=n] { width: calc(100% - var(--u) * 4); font-size: calc(var(--u) * 7.2); font-weight: inherit; letter-spacing: inherit; color: var(--mut); }
+.dw .cp-edit input[name=t] { font-size: calc(var(--u) * 9.6); font-weight: 600; letter-spacing: -.02em; line-height: 1.35; }
+.dw .cp-edit .cp-go { width: calc(var(--u) * 19); height: 100%; background: none !important; } /* where the pencil was */
+.dw .cp-edit .cp-rm { height: 100%; background: none !important; }
+
+.cp-none { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 6); }
+.dw .cp-none b { font-size: calc(var(--u) * 14); font-weight: 650; letter-spacing: -.035em; line-height: 1.08; }
+.cp-none p { color: var(--mut); }
+
+/* Small: only the names, one tap each */
+.size-2x2 .cp-b { grid-template-columns: minmax(0, 1fr) auto; }
+.size-2x2 .cp { height: calc(var(--u) * 17.4); } /* four fit above the box */
+.size-2x2 .cp-b > span { font-size: calc(var(--u) * 7.9); font-weight: 600; letter-spacing: -.01em; color: inherit; }
+.size-2x2 .cp-b > b, .size-2x2 .cp:not(.ok, .no) em { display: none; }
+.size-2x2 .cp-pen svg { width: calc(var(--u) * 7.2); height: calc(var(--u) * 7.2); }
+.size-2x2 .cp-new { height: calc(var(--u) * 20); }
+.size-2x2 .dw .cp-new input { font-size: calc(var(--u) * 7.9); letter-spacing: -.01em; }
+.size-2x2 .cp-new.on { height: calc(var(--u) * 29); padding-top: calc(var(--u) * 7.5); }
+.size-2x2 .cp-new.on span { position: absolute; top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 6.6); left: calc(var(--u) * 6); width: auto; max-width: 80%; }
+/* Small shows no texts, so the one being changed gets a line for it under its name */
+.size-2x2 .cp-edit { height: calc(var(--u) * 29); }
+.size-2x2 .cp-edit .cp-b { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: calc(var(--u) * 3.4); row-gap: calc(var(--u) * 1); }
+.size-2x2 .dw .cp-edit input[name=n] { width: 100%; font-size: calc(var(--u) * 7.9); font-weight: 600; letter-spacing: -.01em; line-height: 1.35; color: inherit; }
+.size-2x2 .dw .cp-edit input[name=t] { width: calc(100% + var(--u) * 27); font-size: calc(var(--u) * 7); font-weight: 500; letter-spacing: 0; color: var(--mut); }
+.size-2x2 .dw .cp-edit :is(.cp-go, .cp-rm) { height: calc(var(--u) * 17.4); }
+.size-4x4 .cp { height: calc(var(--u) * 22); }
+.size-4x4 .cp-b { grid-template-columns: calc(var(--u) * 48) minmax(0, 1fr) auto; }
+.size-4x4 .cp-new.on span { width: calc(var(--u) * 48); }

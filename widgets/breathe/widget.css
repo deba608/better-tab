@@ -1,0 +1,10 @@
+/* Breathe */
+.widget.theme-own.type-breathe { background: #1c1c20; color: #fff; border-color: transparent; }
+.type-breathe .dw { --a: #3fb6c9; }
+
+.dw-orb { position: relative; flex: none; width: calc(var(--u) * 80); aspect-ratio: 1; margin: auto; display: grid !important; place-items: center; border-radius: 50%; }
+.dw-two > .dw-orb { margin: auto 0; }
+.size-4x4 .dw-orb { width: calc(var(--u) * 164); }
+.dw-orb i { position: absolute; inset: 0; border-radius: 50%; background: #3fb6c9; opacity: .9; scale: .72; }
+.dw-orb b { position: relative; font-size: calc(var(--u) * 9); font-weight: 650; color: #fff; }
+.size-4x4 .dw-orb b { font-size: calc(var(--u) * 13); }

@@ -1,0 +1,9 @@
+/* Eye break */
+.widget.theme-own.type-eyes { background: #1c1c20; color: #fff; border-color: transparent; }
+.type-eyes .dw { align-items: center; justify-content: center; gap: calc(var(--u) * 9); }
+.dw-eyes { display: flex; gap: calc(var(--u) * 5); }
+.dw-eyes span { position: relative; width: calc(var(--u) * 36); height: calc(var(--u) * 36); border-radius: 50%; background: #fff; overflow: hidden; }
+.dw-eyes i { position: absolute; inset: 29%; border-radius: 50%; background: #1c1c20; transition: translate .12s linear; }
+.dw-eyes s { position: absolute; inset: 0 0 auto; height: calc(var(--lid) * 100%); background: #4a4a52; transition: height .5s; animation: dw-blink 6s infinite; }
+@keyframes dw-blink { 0%, 96%, 100% { height: calc(var(--lid) * 100%); } 98% { height: 100%; } }
+.size-4x2 .dw-eyes span { width: calc(var(--u) * 44); height: calc(var(--u) * 44); }

@@ -1,21 +1,15 @@
 // Optional extras, all off until turned on in Settings:
 //   - Bookmarks bar: your Chrome bookmarks bar, under the top bar (optional "bookmarks" permission)
-//   - Tabs panel: Saved for later, your open tabs, and recently closed tabs ("sessions" for the last)
-//   - Save for later from the right-click menu (optional "contextMenus" permission; see background.js)
 //   - Chrome sync: save / restore your setup through chrome.storage.sync
+// (The tabs panel and Save for later are js/tabs-panel.js and js/later.js.)
 //
 // Each optional permission is asked for only when its setting is turned on, and the setting stays
 // off if it's refused.
-import * as store from './store.js';
 import { nextFrame } from './motion.js';
 
-const $ = (s, el = document) => el.querySelector(s);
 const hasChrome = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
-import { LATER_KEY } from './logic.js';
-export { LATER_KEY };
-const LATER_MAX = 200;
 
-let ctx = null; // { settings(), save(), refreshSettings(), fitTopbar() }
+let ctx = null; // { settings(), save(), refreshSettings(), fitTopbar(), relayout() }
 
 /* ============================ permissions ============================ */
 
@@ -63,9 +57,6 @@ function openUrl(url, newTab) {
 
 const ICONS = {
   folder: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
-  close: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></svg>',
-  save: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg>',
-  restore: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>',
 };
 
 /* ============================ bookmarks bar ============================ */
@@ -220,208 +211,6 @@ function fitBookmarks() {
   for (let i = bmItems.length - 1; i >= 0 && bmBar.scrollWidth > bmBar.clientWidth; i--) bmItems[i][0].hidden = true;
 }
 
-/* ============================ Saved for later ============================ */
-
-export async function laterList() {
-  const got = await store.get(LATER_KEY);
-  return Array.isArray(got[LATER_KEY]) ? got[LATER_KEY] : [];
-}
-export async function saveForLater(url, title) {
-  if (!isWeb(url)) return false;
-  const list = (await laterList()).filter((x) => x.url !== url);
-  list.unshift({ url, title: String(title || '').slice(0, 300), at: Date.now() });
-  await store.set({ [LATER_KEY]: list.slice(0, LATER_MAX) });
-  return true;
-}
-async function removeLater(url) {
-  await store.set({ [LATER_KEY]: (await laterList()).filter((x) => x.url !== url) });
-}
-/* ============================ tabs panel ============================ */
-
-const panel = document.createElement('div');
-panel.className = 'tabs-panel';
-panel.id = 'tabsPanel';
-panel.hidden = true;
-panel.setAttribute('role', 'dialog');
-panel.setAttribute('aria-label', 'Tabs and saved pages');
-const tpSearch = document.createElement('input');
-tpSearch.type = 'search';
-tpSearch.className = 'tp-search';
-tpSearch.placeholder = 'Filter tabs and saved pages';
-tpSearch.setAttribute('aria-label', 'Filter tabs and saved pages');
-const tpBody = document.createElement('div');
-panel.append(tpSearch, tpBody);
-tpSearch.addEventListener('input', () => filterPanel());
-tpSearch.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  tpBody.querySelector('.tp-row:not([hidden]) .tp-main')?.click(); // Enter opens the first match
-});
-function filterPanel() {
-  const q = tpSearch.value.trim().toLowerCase();
-  for (const li of tpBody.querySelectorAll('.tp-row')) li.hidden = !!q && !li.dataset.find.includes(q);
-  for (const sec of tpBody.querySelectorAll('.tp-sec')) {
-    const rows = sec.querySelectorAll('.tp-row');
-    sec.hidden = !!q && rows.length > 0 && [...rows].every((r) => r.hidden);
-    if (q && !rows.length) sec.hidden = true;
-  }
-}
-
-function row({ url, title, sub, onOpen, actions = [] }) {
-  const li = document.createElement('li');
-  li.className = 'tp-row';
-  li.dataset.find = `${title || ''} ${url || ''} ${sub || ''}`.toLowerCase();
-  const main = document.createElement('a');
-  main.className = 'tp-main';
-  main.href = url || '#';
-  const img = document.createElement('img');
-  img.alt = ''; img.width = 16; img.height = 16;
-  img.src = url ? favicon(url) : '';
-  const text = document.createElement('span');
-  text.className = 'tp-text';
-  const t = document.createElement('span');
-  t.className = 'tp-title';
-  t.textContent = title || hostOf(url) || 'Untitled';
-  const s = document.createElement('span');
-  s.className = 'tp-sub';
-  s.textContent = sub || hostOf(url);
-  text.append(t, s);
-  main.append(img, text);
-  main.addEventListener('click', (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    onOpen();
-  });
-  li.append(main);
-  for (const a of actions) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tp-act';
-    b.title = a.label;
-    b.setAttribute('aria-label', `${a.label}: ${t.textContent}`);
-    b.innerHTML = a.icon;
-    b.addEventListener('click', async (e) => { e.stopPropagation(); await a.run(); renderPanel(); });
-    li.append(b);
-  }
-  return li;
-}
-
-function section(title, rows, empty, action = null) {
-  const sec = document.createElement('section');
-  sec.className = 'tp-sec';
-  const head = document.createElement('div');
-  head.className = 'tp-head';
-  const h = document.createElement('h3');
-  h.textContent = title;
-  head.append(h);
-  if (action) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tp-head-btn';
-    b.textContent = action.label;
-    b.addEventListener('click', async () => { b.disabled = true; await action.run(); renderPanel(); });
-    head.append(b);
-  }
-  sec.append(head);
-  if (rows.length) {
-    const ul = document.createElement('ul');
-    ul.append(...rows);
-    sec.append(ul);
-  } else if (empty) {
-    const p = typeof empty === 'string' ? Object.assign(document.createElement('p'), { textContent: empty }) : empty;
-    p.classList.add('tp-empty');
-    sec.append(p);
-  }
-  return sec;
-}
-
-const ago = (t) => {
-  const m = Math.round((Date.now() - t) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
-};
-
-async function renderPanel() {
-  if (panel.hidden) return;
-  const newTab = !!ctx.settings().appsNewTab;
-  const parts = [];
-
-  const later = await laterList();
-  parts.push(section('Saved for later', later.map((x) => row({
-    url: x.url, title: x.title, sub: `${hostOf(x.url)} · ${ago(x.at)}`,
-    onOpen: () => openUrl(x.url, newTab),
-    actions: [{ label: 'Remove', icon: ICONS.close, run: () => removeLater(x.url) }],
-  })), 'Nothing saved yet. Use the bookmark button on an open tab below, or right-click a page (turn that on in Settings → Extras).'));
-
-  if (hasChrome && chrome.tabs) {
-    let tabs = [];
-    try {
-      const me = await chrome.tabs.getCurrent();
-      tabs = (await chrome.tabs.query({})).filter((t) => t.id !== me?.id && isWeb(t.url));
-    } catch { /* not available */ }
-    parts.push(section(`Open tabs${tabs.length ? ` · ${tabs.length}` : ''}`, tabs.slice(0, 60).map((t) => row({
-      url: t.url, title: t.title,
-      onOpen: () => { chrome.tabs.update(t.id, { active: true }); chrome.windows?.update(t.windowId, { focused: true }); },
-      actions: [
-        { label: 'Save for later', icon: ICONS.save, run: () => saveForLater(t.url, t.title) },
-        { label: 'Close tab', icon: ICONS.close, run: () => chrome.tabs.remove(t.id).catch(() => {}) },
-      ],
-    })), 'No other tabs open', tabs.length > 1 ? {
-      label: 'Save all',
-      run: async () => { for (const t of [...tabs].reverse()) await saveForLater(t.url, t.title); },
-    } : null));
-
-    if (chrome.sessions) {
-      let closed = [];
-      try { closed = await chrome.sessions.getRecentlyClosed({ maxResults: 10 }); } catch { /* none */ }
-      const rows = [];
-      for (const s of closed) {
-        if (s.tab && isWeb(s.tab.url)) {
-          rows.push(row({ url: s.tab.url, title: s.tab.title, sub: `${hostOf(s.tab.url)} · ${ago(s.lastModified * 1000)}`, onOpen: () => chrome.sessions.restore(s.tab.sessionId) }));
-        } else if (s.window) {
-          const first = s.window.tabs?.find((t) => isWeb(t.url));
-          if (first) rows.push(row({ url: first.url, title: `Window · ${s.window.tabs.length} tabs`, sub: ago(s.lastModified * 1000), onOpen: () => chrome.sessions.restore(s.window.sessionId) }));
-        }
-      }
-      parts.push(section('Recently closed', rows, 'Nothing closed recently'));
-    } else {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tp-allow';
-      b.textContent = 'Show recently closed tabs';
-      b.addEventListener('click', async () => { if (await askPerms(['sessions'])) renderPanel(); });
-      const p = document.createElement('p');
-      p.append('Needs permission to read recently closed tabs. ', b);
-      parts.push(section('Recently closed', [], p));
-    }
-  }
-  tpBody.replaceChildren(...parts);
-  filterPanel();
-}
-
-function placePanel() {
-  const btn = $('#tabsBtn');
-  if (!btn || panel.hidden) return;
-  const r = btn.getBoundingClientRect();
-  panel.style.top = r.bottom + 10 + 'px';
-  panel.style.right = Math.max(12, innerWidth - r.right) + 'px';
-}
-export function setPanel(open) {
-  const btn = $('#tabsBtn');
-  panel.hidden = !open;
-  btn?.setAttribute('aria-expanded', String(open));
-  if (open) { placePanel(); renderPanel(); tpSearch.value = ''; requestAnimationFrame(() => tpSearch.focus()); }
-}
-
-export function applyTabsButton() {
-  const btn = $('#tabsBtn');
-  if (!btn) return;
-  btn.hidden = !ctx.settings().tabsPanel;
-  if (btn.hidden) setPanel(false);
-}
-
 /* ============================ Chrome sync ============================ */
 
 // chrome.storage.sync holds about 100 KB, at most 8 KB per item, so the setup is split into pieces.
@@ -457,38 +246,20 @@ export async function syncInfo() {
 
 /* ============================ setup ============================ */
 
-function debounce(fn, ms) {
-  let t = 0;
-  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-}
-
 export function initExtras(c) {
   ctx = c;
-  document.body.append(bmBar, bmPop, panel);
-  const btn = $('#tabsBtn');
-  btn?.addEventListener('click', (e) => { e.stopPropagation(); setPanel(panel.hidden); });
+  document.body.append(bmBar, bmPop);
   document.addEventListener('pointerdown', (e) => {
     if (!bmPop.hidden && !bmPop.contains(e.target) && !bmOpenFolder?.contains(e.target)) closeBmPop();
-    if (!panel.hidden && !panel.contains(e.target) && !btn?.contains(e.target)) setPanel(false);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!bmPop.hidden) { const b = bmOpenFolder; closeBmPop(); b?.focus(); }
-    if (!panel.hidden) { setPanel(false); btn?.focus(); }
+    if (e.key === 'Escape' && !bmPop.hidden) { const b = bmOpenFolder; closeBmPop(); b?.focus(); }
   });
-  addEventListener('resize', nextFrame(() => { closeBmPop(); fitBookmarks(); placePanel(); }));
-  // Saved for later changes made from the right-click menu or another tab show up here too.
-  store.onChange((changes) => { if (changes[LATER_KEY]) renderPanel(); });
-  if (hasChrome && chrome.tabs) {
-    const again = debounce(renderPanel, 250);
-    chrome.tabs.onRemoved?.addListener(again);
-    chrome.tabs.onUpdated?.addListener((id, info) => { if (info.title || info.url) again(); });
-  }
+  addEventListener('resize', nextFrame(() => { closeBmPop(); fitBookmarks(); }));
   applyExtras();
 }
 
 export function applyExtras() {
   if (!ctx) return;
   renderBookmarks();
-  applyTabsButton();
 }

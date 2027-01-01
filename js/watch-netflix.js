@@ -50,7 +50,7 @@
       if (!watchId()) return null;
       return W.longestPlaying(5 * 60);
     },
-    key: () => watchId() || '',
+    key: () => (watchId() ? `/watch/${watchId()}` : ''),
     async describe() {
       const id = watchId();
       if (!id) return null;

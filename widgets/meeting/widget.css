@@ -1,0 +1,101 @@
+/* Next meeting: the day, and what's coming up beside it, on one panel with light in its corner and a glossy border all around.
+   Focus candle's glowing panel holds only its picture, and only its button has a coloured ring: that tells the two apart.
+   --ac: the accent colour, picked in Appearance. --l1 to --l3: its light, from the corner outwards. */
+.widget.type-meeting { --at: 0% 112%; --far: 62% 105%; --at2: 34% 125%; --far2: 58% 105%; --s1: 88%; --s2: 76%; }
+.widget.type-meeting.bg-white { --s1: 62%; --s2: 66%; }
+/* The border: a sheen that's brightest at the top left and comes back at the bottom right. --f1 to --f4 along it */
+.widget.type-meeting { --edge: 4.5; background: linear-gradient(150deg, var(--f1), var(--f2) 24%, var(--f3) 62%, var(--f4)) border-box; box-shadow: 0 6px 20px rgba(0,0,0,.18), inset 0 1px 0 var(--shine), inset 0 0 0 1px var(--rim); }
+.type-meeting .dw { isolation: isolate; }
+.type-meeting .dw::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * var(--edge)); border-radius: calc(var(--wu) * .27 - var(--u) * var(--edge)); box-shadow: 0 0 0 1px var(--lip), inset 0 1px 3px var(--dip); }
+.type-meeting.theme-own .dw::before { background: radial-gradient(var(--far) at var(--at), var(--l1), var(--l2) 26%, var(--l3) 48%, transparent 100%), var(--card); }
+.widget.type-meeting.theme-own { --f1: color-mix(in srgb, var(--ac) 18%, #6b7187); --f2: color-mix(in srgb, var(--ac) 10%, #2b2f3c); --f3: color-mix(in srgb, var(--ac) 7%, #1e212b); --f4: color-mix(in srgb, var(--ac) 16%, #3d4254); --shine: rgba(255,255,255,.34); --rim: rgba(255,255,255,.05); --lip: rgba(0,0,0,.35); --dip: rgba(0,0,0,.5); background-color: #20232f; --card: #13151d; --l1: color-mix(in srgb, var(--ac) 91%, #fff); --l2: color-mix(in srgb, var(--ac) 84%, #000); --l3: color-mix(in srgb, var(--ac) 52%, #050a18); color: #fff; border-color: rgba(255,255,255,.07); }
+/* White and Glass: two colours side by side, the accent in the corner and its neighbour next to it */
+.type-meeting:not(.theme-own) .dw::before { background-image:
+  radial-gradient(var(--far) at var(--at),
+    color-mix(in srgb, var(--ac) var(--s1), transparent),
+    color-mix(in srgb, var(--ac) calc(var(--s1) * 0.86), transparent) 18%,
+    color-mix(in srgb, var(--ac) calc(var(--s1) * 0.6), transparent) 36%,
+    color-mix(in srgb, var(--ac) calc(var(--s1) * 0.33), transparent) 54%,
+    color-mix(in srgb, var(--ac) calc(var(--s1) * 0.13), transparent) 72%,
+    color-mix(in srgb, var(--ac) calc(var(--s1) * 0.035), transparent) 86%, transparent 100%),
+  radial-gradient(var(--far2) at var(--at2),
+    color-mix(in srgb, var(--ac2) var(--s2), transparent),
+    color-mix(in srgb, var(--ac2) calc(var(--s2) * 0.86), transparent) 18%,
+    color-mix(in srgb, var(--ac2) calc(var(--s2) * 0.6), transparent) 36%,
+    color-mix(in srgb, var(--ac2) calc(var(--s2) * 0.33), transparent) 54%,
+    color-mix(in srgb, var(--ac2) calc(var(--s2) * 0.13), transparent) 72%,
+    color-mix(in srgb, var(--ac2) calc(var(--s2) * 0.035), transparent) 86%, transparent 100%); }
+.widget.type-meeting:not(.theme-own, .bg-white) { --f1: rgba(255,255,255,.5); --f2: rgba(255,255,255,.2); --f3: rgba(255,255,255,.12); --f4: rgba(255,255,255,.36); --shine: rgba(255,255,255,.5); --rim: rgba(255,255,255,.1); --lip: rgba(255,255,255,.12); --dip: rgba(0,0,0,.25); border-color: rgba(255,255,255,.14); }
+.type-meeting:not(.theme-own, .bg-white) .dw::before { background-color: color-mix(in srgb, color-mix(in srgb, var(--ac) 24%, #080c12) 66%, transparent); }
+.type-meeting.bg-white .dw::before { background-color: #fff; }
+.widget.type-meeting.bg-white { --f1: #fff; --f2: color-mix(in srgb, var(--ac) 9%, #eceef4); --f3: color-mix(in srgb, var(--ac) 13%, #dfe2ea); --f4: #fbfcfe; --shine: #fff; --rim: rgba(255,255,255,.6); --lip: rgba(20,24,40,.06); --dip: rgba(20,24,40,.07); background-color: #e6e9f0; color: #14161c; border-color: rgba(0,0,0,.05); }
+.type-meeting .dw { padding: calc(var(--u) * 11); --mut: color-mix(in srgb, currentColor 60%, transparent); }
+.widget.type-meeting:not(.theme-own, .bg-white) .dw { --mut: color-mix(in srgb, currentColor 74%, transparent); }
+.mt-all { flex: 1; min-height: 0; display: grid; grid-template-columns: calc(var(--u) * 79) minmax(0, 1fr); gap: calc(var(--u) * 13); }
+.mt-day { height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 1); }
+.dw .mt-date { font-size: calc(var(--u) * 17.5); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; white-space: nowrap; }
+.mt-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 4); }
+.mt-foot p { min-width: 0; font-size: calc(var(--u) * 8.4); line-height: 1.4; }
+.mt-foot :is(b, span) { display: block; font-weight: 600; }
+
+.mt-list { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 4); margin: calc(var(--u) * -2) calc(var(--u) * -2) calc(var(--u) * -3) 0; }
+.mt-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--u) * 10); font-size: calc(var(--u) * 6.8); font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: var(--mut); }
+.mt-head .mt-hot { color: color-mix(in srgb, var(--ac) 58%, currentColor); }
+.widget.type-meeting:not(.theme-own, .bg-white) .mt-hot { color: color-mix(in srgb, var(--ac) 26%, #fff); }
+.mt-ev { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 4); min-height: calc(var(--u) * 20); }
+.mt-ev::before { content: ''; flex: none; align-self: stretch; width: calc(var(--u) * 1.5); background: var(--c); }
+.dw .mt-t { flex: 1; min-width: 0; padding-left: calc(var(--u) * 1); text-align: left; }
+.mt-t > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dw .mt-t b { font-size: calc(var(--u) * 8); font-weight: 500; line-height: 1.3; }
+.mt-t span { font-size: calc(var(--u) * 7); font-weight: 450; line-height: 1.35; color: var(--mut); font-variant-numeric: tabular-nums; }
+.mt-t small { margin-top: calc(var(--u) * 1.5); font-size: calc(var(--u) * 6.6); line-height: 1.35; color: var(--mut); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dw button.mt-t:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.mt-go { flex: none; display: grid; place-items: center; height: calc(var(--u) * 13.5); min-width: calc(var(--u) * 13.5); padding: 0 calc(var(--u) * 6); border-radius: 99px; background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; font-size: calc(var(--u) * 6.8); font-weight: 600; text-decoration: none; transition: background .15s; }
+.mt-go:has(svg):not(.big) { padding: 0; }
+.mt-go svg { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); }
+.mt-go.big { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3.5); height: calc(var(--u) * 20); padding: 0 calc(var(--u) * 11); font-size: calc(var(--u) * 8.8); }
+.mt-go.big svg { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+.mt-foot.call { display: grid; grid-template-columns: minmax(0, 1fr); align-items: normal; gap: calc(var(--u) * 5); }
+.mt-foot.call .mt-go { margin: 0 calc(var(--u) * -3) calc(var(--u) * -2); background: color-mix(in srgb, currentColor 20%, transparent); }
+.mt-foot.call .mt-go.now { background: #fff; color: color-mix(in srgb, var(--ac) 78%, #000); }
+.size-2x2 .mt-foot.call b { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.mt-go:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.mt-go.now { background: linear-gradient(to top, color-mix(in srgb, var(--ac) 74%, #fff), var(--ac)); color: #fff; }
+.mt-go.now:hover { filter: brightness(1.1); }
+.mt-go:focus-visible, .dw .mt-round:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dw .mt-round { flex: none; display: grid; place-items: center; width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: 50%; background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; transition: background .15s; }
+.dw .mt-round:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.mt-round svg { width: 50%; height: 50%; }
+.mt-list .mt-add { position: absolute; right: 0; bottom: 0; }
+.size-4x2 .mt-ev:nth-child(4) { padding-right: calc(var(--u) * 22); }
+.size-4x2 .mt-go.big:nth-child(4) { margin-right: calc(var(--u) * 23); } /* room for the round button */
+.dw .mt-ref { display: grid; place-items: center; width: calc(var(--u) * 11); height: calc(var(--u) * 11); border-radius: 50%; color: inherit; transition: background .15s, color .15s; }
+.dw .mt-ref:hover { background: var(--soft); }
+.mt-ref svg { width: 66%; height: 66%; }
+.mt-ref.busy svg { animation: mt-spin .8s linear infinite; }
+.dw .mt-ref.done { color: #7be3a1; }
+.bg-white .dw .mt-ref.done { color: #14935f; }
+.bg-white .mt-foot.call .mt-go.now { background: var(--ac); color: #fff; }
+@keyframes mt-spin { to { transform: rotate(360deg); } }
+.mt-none { flex: 1; display: grid; align-content: center; justify-items: start; gap: calc(var(--u) * 6); padding: 0 calc(var(--u) * 20) calc(var(--u) * 8) 0; color: var(--mut); text-wrap: balance; }
+.dw .mt-foot .mt-soon { -webkit-line-clamp: 3; font-weight: 500; text-wrap: balance; }
+.mt-foot span { white-space: nowrap; }
+.size-2x4 .mt-none { padding-right: 0; }
+.type-meeting .mt-none .dw-pill { background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; }
+
+.type-meeting.size-2x2 .mt-day { flex: 1; }
+.widget.type-meeting.size-2x2 { --at: 0% 118%; --far: 120% 100%; --at2: 95% 122%; --far2: 120% 88%; }
+.widget.type-meeting.size-2x4 { --at: 0% -4%; --far: 120% 50%; --at2: 100% -6%; --far2: 120% 44%; }
+.widget.type-meeting.size-4x4 { --at: 0% -4%; --far: 85% 52%; --at2: 62% -10%; --far2: 85% 50%; }
+.size-2x2 .mt-foot b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
+.size-2x2 .mt-foot span { font-size: calc(var(--u) * 7.2); font-weight: 500; opacity: .9; white-space: nowrap; }
+.type-meeting:is(.size-2x4, .size-4x4) .mt-all { grid-template: calc(var(--u) * 66) minmax(0, 1fr) / minmax(0, 1fr); gap: calc(var(--u) * 11); }
+.type-meeting:is(.size-2x4, .size-4x4) .mt-list { margin: 0; padding: 0 calc(var(--u) * 2); }
+.type-meeting:is(.size-2x4, .size-4x4) .mt-add { right: 0; bottom: 0; }
+.mt-go { white-space: nowrap; }
+.size-2x4 .mt-go.big { padding: 0 calc(var(--u) * 4); }
+.size-2x4 .mt-list { gap: calc(var(--u) * 5.5); }
+.size-4x4 .mt-date { font-size: calc(var(--u) * 24); }
+.size-4x4 .mt-ev:nth-child(n + 4) { padding-right: calc(var(--u) * 24); }
+
+@media (prefers-reduced-motion: reduce) { .mt-ref.busy svg { animation: none; } }
