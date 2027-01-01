@@ -2674,7 +2674,7 @@ async function importBackup(file) {
   let data, raw;
   try {
     raw = JSON.parse(await file.text());
-    data = checkBackup(raw, NOTES_URL);
+    data = checkBackup(raw);
   } catch {
     uiAlert({ title: 'Can’t import this file', message: 'That file isn’t a backup from this new tab page, or it’s damaged. Choose a file made with Export.' });
     return;
@@ -2723,7 +2723,7 @@ async function syncRestore() {
   if (!got) { uiAlert({ title: 'Nothing in Chrome sync yet', message: 'Use Save to sync on the computer whose setup you want first.' }); return; }
   if (!(await uiConfirm({ title: 'Restore from Chrome sync?', message: `Replaces this computer’s apps, modes and settings with the copy saved ${new Date(got.at).toLocaleString()}. Notes and wallpapers stay.`, confirmLabel: 'Restore' }))) return;
   let data;
-  try { data = checkBackup(got.data, NOTES_URL); } catch { uiAlert({ title: 'Can’t restore', message: 'The copy in Chrome sync is damaged. Save it again from the other computer.' }); return; }
+  try { data = checkBackup(got.data); } catch { uiAlert({ title: 'Can’t restore', message: 'The copy in Chrome sync is damaged. Save it again from the other computer.' }); return; }
   await store.set(data);
   location.reload();
 }
