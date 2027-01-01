@@ -1,0 +1,198 @@
+/* BetterTab's own apps (Notes, To-do, Scripts), opened from the planner: its fonts, its theme, its light or dark.
+   Opened from Chill or Work they keep the look in styles.css, todo.css and scripts.css; nothing here applies there.
+   A new app gets both looks by using the class .notes-overlay with a .nt-panel inside, and drawing with:
+   --ink-rgb (words and washes), --sol (the same, solid), --inv (goes on top of --sol), --font, --late, --now, --star. */
+body.planner .notes-overlay {
+  --ink-rgb: 245,243,252; --sol: #f5f3fc; --inv: var(--t-night); --font: Urbanist, Inter, system-ui, sans-serif;
+  --text: var(--sol); --muted: rgba(var(--ink-rgb),.66); --on: var(--t-acc); --on-t: var(--t-night);
+  --late: #ffaaa0; --now: var(--t-acc); --star: var(--p-yellow);
+  --sc-bg: color-mix(in oklab, var(--t-night) 90%, #fff); --app-bg: color-mix(in srgb, var(--t-night) 60%, transparent); --side: rgba(255,255,255,.05);
+}
+body.planner.pl-light .notes-overlay {
+  --ink-rgb: var(--t-ink); --sol: rgb(var(--t-ink)); --inv: #fff; --on: var(--p-deep); --on-t: #fff;
+  --late: #b8322a; --now: var(--sol); --star: #d99a00; --sc-bg: #fff; --app-bg: #fff; --side: rgba(var(--t-ink),.045);
+}
+
+body.planner.pl-light[data-tint="mono"] .notes-overlay { --on: color-mix(in oklab, var(--p-deep) 62%, var(--sol)); } /* its own is too pale for white words */
+
+/* ---------- the window ---------- */
+body.planner .notes-overlay :is(.nt-panel, .sc-panel) {
+  width: min(1200px, calc(100vw - 48px)); height: min(760px, calc(100vh - 64px)); border: 0; border-radius: 30px; background: var(--app-bg); color: var(--sol);
+  font-family: var(--font); backdrop-filter: none; box-shadow: 0 30px 90px rgba(0,0,0,.3);
+}
+body.planner .notes-overlay .nt-panel { color-scheme: dark; } body.planner.pl-light .notes-overlay .nt-panel { color-scheme: light; }
+body.planner .notes-overlay :is(.nt-side, .sc-side) { background: var(--side); border: 0; }
+body.planner .notes-overlay .nt-side { width: 262px; }
+body.planner .notes-overlay .nt-panel :is(button, input, textarea) { font-family: var(--font); }
+
+/* ---------- the list at the left ---------- */
+body.planner .notes-overlay .nt-side-head { padding: 18px 14px 14px 20px; }
+body.planner .notes-overlay .nt-side-head h2 { font-size: 21px; letter-spacing: -.03em; }
+body.planner .notes-overlay .nt-new { display: flex; align-items: center; gap: 6px; width: auto; height: 34px; padding: 0 14px 0 10px; border-radius: 99px; background: var(--sol); color: var(--inv); font-size: 13.5px; font-weight: 650; }
+body.planner .notes-overlay .nt-new:hover { transform: none; opacity: .86; }
+body.planner .notes-overlay .nt-new span { display: inline; } body.planner .notes-overlay .nt-new svg { width: 16px; height: 16px; }
+body.planner .notes-overlay :is(.nt-list, .td-nav) { padding: 0 12px 14px; scrollbar-width: none; }
+body.planner .notes-overlay .nt-group { font-size: 12.5px; font-weight: 650; letter-spacing: 0; color: rgba(var(--ink-rgb),.72); }
+body.planner .notes-overlay :is(.nt-item, .td-nav-item) { border-radius: 16px; }
+body.planner .notes-overlay .nt-item-title { font-size: 14.5px; }
+body.planner .notes-overlay .td-go { height: 38px; font-size: 14.5px; font-weight: 600; }
+body.planner .notes-overlay :is(.nt-item, .td-nav-item).on { --ink-rgb: 255,255,255; --sol: var(--on-t); --muted: var(--on-t); --late: var(--on-t); --star: var(--on-t); background: var(--on); color: var(--on-t); }
+body.planner .notes-overlay :is(.nt-item, .td-nav-item).on :is(time, span, b, svg, button) { color: inherit; }
+body.planner .notes-overlay .td-find { height: 35px; padding: 0 12px; border-radius: 99px; }
+body.planner .notes-overlay .td-list-edit form { border-radius: 18px; }
+body.planner .notes-overlay :is(.td-list-edit input, .td-list-acts button) { border-radius: 99px; }
+body.planner .notes-overlay .td-colors [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sc-bg), 0 0 0 3.5px var(--sol); }
+body.planner .notes-overlay .td-remind { border-radius: 16px; }
+body.planner .notes-overlay .td-remind[aria-pressed="true"] i { background: var(--on); }
+
+/* ---------- what's open ---------- */
+body.planner .notes-overlay .nt-editor { padding: 30px 34px 24px; }
+body.planner .notes-overlay .nt-title { font: 650 clamp(24px, 3.7vh, 31px)/1.25 var(--font); letter-spacing: -.035em; }
+body.planner .notes-overlay .nt-meta { font-size: 13px; }
+body.planner .notes-overlay .nt-body { font: 480 17px/1.62 var(--font); color: var(--sol); scrollbar-width: none; }
+body.planner .notes-overlay .nt-empty p { font-size: 22px; font-weight: 650; letter-spacing: -.03em; color: var(--sol); }
+body.planner .notes-overlay .nt-empty-new { background: var(--sol); color: var(--inv); }
+body.planner .notes-overlay :is(.sp-close, .nt-star-main) { width: 35px; height: 35px; background: none; color: rgba(var(--ink-rgb),.78); }
+body.planner .notes-overlay .nt-star-main { right: 54px; }
+body.planner .notes-overlay :is(.sp-close, .nt-star-main):hover { background: rgba(var(--ink-rgb),.1); color: var(--sol); }
+body.planner .notes-overlay .nt-star-main[aria-pressed="true"] { color: var(--star); }
+
+/* ---------- To-do ---------- */
+body.planner .notes-overlay .td-titles h3 { font-size: 28px; font-weight: 650; letter-spacing: -.035em; }
+body.planner .notes-overlay .td-pick { border-radius: 99px; background: rgba(var(--ink-rgb),.08); color: var(--sol); font: 600 13px var(--font); }
+body.planner .notes-overlay .td-pick:is(:hover, [aria-expanded="true"]) { background: rgba(var(--ink-rgb),.15); }
+body.planner .notes-overlay .td-pick.unset span { color: rgba(var(--ink-rgb),.6); }
+body.planner .notes-overlay .td-add { border-radius: 23px; }
+body.planner .notes-overlay .td-add input { font-size: 15px; }
+body.planner .notes-overlay :is(.td-add input, .td-note, .td-find input, .td-step-add input)::placeholder { color: rgba(var(--ink-rgb),.58); }
+body.planner .notes-overlay .td-add [type="submit"] { border-radius: 99px; background: var(--sol); }
+body.planner .notes-overlay .td-chips button { border-radius: 99px; background: var(--on); color: var(--on-t); }
+body.planner .notes-overlay .td-item { border-radius: 16px; }
+body.planner .notes-overlay .td-item-text { font-size: 15px; }
+body.planner .notes-overlay .td-group { color: rgba(var(--ink-rgb),.72); } body.planner .notes-overlay .td-group.late { color: var(--late); }
+body.planner .notes-overlay :is(.td-check, .td-add-ring) { border-radius: 50%; } /* round, like the tasks on Today */
+body.planner .notes-overlay :is(.done > .td-check, .td-more.done .td-more-head .td-check) { background: var(--on); }
+body.planner .notes-overlay :is(.done > .td-check, .td-more.done .td-more-head .td-check)::after { border-color: var(--on-t); }
+body.planner .notes-overlay :is(.p1 > .td-check, .p1 .td-more-head .td-check) { --ring: var(--p-sky); }
+body.planner .notes-overlay :is(.p2 > .td-check, .p2 .td-more-head .td-check) { --ring: var(--p-peach); }
+body.planner .notes-overlay :is(.p3 > .td-check, .p3 .td-more-head .td-check) { --ring: var(--late); }
+body.planner.pl-light .notes-overlay :is(.p1 > .td-check, .p1 .td-more-head .td-check) { --ring: color-mix(in oklab, var(--p-sky) 62%, var(--sol)); }
+body.planner.pl-light .notes-overlay :is(.p2 > .td-check, .p2 .td-more-head .td-check) { --ring: color-mix(in oklab, var(--p-peach) 66%, var(--sol)); }
+body.planner .notes-overlay .td-more { width: 300px; margin: 12px -312px 12px 0; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--on) 14%, transparent); overflow: hidden; }
+body.planner .notes-overlay .td-panel.has-more .td-more { margin-right: 12px; }
+body.planner .notes-overlay .td-more-head { margin-top: 14px; }
+body.planner .notes-overlay .td-more-foot { border: 0; }
+body.planner .notes-overlay .td-quick button { border-radius: 99px; color: var(--sol); }
+body.planner .notes-overlay .td-quick button[aria-pressed="true"] { background: var(--sol); color: var(--inv); }
+body.planner .notes-overlay .td-note { border-radius: 16px; }
+body.planner .notes-overlay .td-toast { height: 40px; padding: 0 18px; border-radius: 99px; background: #211830; color: #fff; font-weight: 600; }
+body.planner .notes-overlay .td-toast button { height: 28px; margin: 0 -11px 0 0; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,.16); color: #fff; }
+/* Lists keep their colour as saved; here each shows as the theme's own nearest one. */
+body.planner :is(.notes-overlay, .td-pop) [style*="#0a84ff"] { --c: var(--p-deep) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#2fb36a"] { --c: var(--p-mint) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#ff9f0a"] { --c: var(--p-peach) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#ff5f57"] { --c: var(--p-coral) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#b57bff"] { --c: var(--p-lilac) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#1fb5cc"] { --c: var(--p-sky) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#ff6fa5"] { --c: var(--p-rose) !important; }
+body.planner :is(.notes-overlay, .td-pop) [style*="#9aa5b1"] { --c: var(--p-grey) !important; }
+body.planner .notes-overlay .td-dot { box-shadow: 0 0 0 1px rgba(var(--ink-rgb),.14); }
+body.planner:not(.pl-light) .notes-overlay [style*="#0a84ff"] { --c: color-mix(in oklab, var(--p-deep) 62%, #fff) !important; }
+@media (max-width: 980px) { body.planner .notes-overlay .td-more { inset: 0 0 0 auto; background: color-mix(in srgb, var(--on) 14%, var(--sc-bg)); } }
+@media (max-width: 720px) { body.planner .notes-overlay .nt-side { width: 190px; } }
+
+/* ---------- dark: frosted glass, like the planner's popups (night.css) ---------- */
+body.planner:not(.pl-light) .notes-overlay .nt-scrim { background: rgba(0,0,0,.34); }
+body.planner:not(.pl-light) .notes-overlay :is(.nt-panel, .sc-panel) { backdrop-filter: blur(40px) saturate(190%) brightness(1.06); box-shadow: var(--shine), 0 30px 80px -10px rgba(0,0,0,.5); }
+@media (min-width: 981px) { body.planner:not(.pl-light) .notes-overlay .td-more { background: rgba(255,255,255,.07); box-shadow: var(--shine); } }
+body.planner:not(.pl-light) .notes-overlay .sc-brief { background: color-mix(in srgb, color-mix(in oklab, var(--c, #fff) 40%, #fff) 8%, transparent); box-shadow: var(--shine), inset -60px -70px 90px -70px color-mix(in srgb, var(--c, #fff) 45%, transparent); }
+
+/* =====================================================================
+   Settings of widgets, the calendar popup, right click on an app, editing an app, questions ("Delete this note?") and
+   the update card. They belong to Chill and Work (styles.css, widgets/); opened in the planner they wear its theme.
+   Something new that opens there gets this too by joining the list on the next line and drawing with these colours.
+   ===================================================================== */
+body.planner.planner :is(.menu, dialog.sheet, dialog.cal-pop, dialog.w-connect, dialog.ui-pop, .upd-note) {
+  --ink-rgb: 245,243,252; --sol: #f5f3fc; --mut: rgba(var(--ink-rgb),.68); --soft: rgba(var(--ink-rgb),.08); --hover: rgba(var(--ink-rgb),.14); --line: rgba(var(--ink-rgb),.09);
+  --act: var(--t-acc); --act-on: var(--t-night); --pick: rgba(255,255,255,.2); --pick-on: #fff; --flip: color-mix(in oklab, var(--t-mid) 82%, #fff); --knob: #fff; --red: #ffb3aa;
+  --text: var(--sol); --muted: var(--mut); --accent: var(--sol); --font: Urbanist, Inter, system-ui, sans-serif;
+  color-scheme: dark; border: 0; border-radius: 24px; color: var(--sol); font-family: var(--font); -webkit-backdrop-filter: none;
+  background: color-mix(in srgb, var(--t-night) 54%, transparent); backdrop-filter: blur(40px) saturate(190%) brightness(1.06); box-shadow: var(--shine), 0 30px 80px -10px rgba(0,0,0,.5);
+
+  & :is(button, input, select, output, .btn, h2, h3) { font-family: var(--font); }
+  & :is(h2, h3, b, .w-menu-title, .s-title, .preview-name, .upd-title, output, .wcn-steps a, .cal-steps b) { color: var(--sol); }
+  & :is(.w-menu-kind, .s-hint, .w-menu-note, .wcn-hint:not(.err), .wc-edit-note, .wc-r-sub, .wc-none, .wc-edit-btn, .preview-src, .dw-item-head span, .dw-item-row, .cal-state:not(.err), .cal-other, .cal-steps small, .cal-path i, .upd-ver, .upd-sub:not(.upd-err), .upd-x, .ctx-title) { color: var(--mut); }
+  & :is(.wcn-steps li, .cal-path span, .cal-steps em, .cal-other :is(b, em, summary), .wcn-icon) { color: var(--sol); }
+  &.ui-pop p { color: var(--mut); }
+  & :is(.w-menu-title, .wcn-head h3) { font-size: 16px; letter-spacing: -.02em; } &:is(.ui-pop, .cal-pop) h3 { font-size: 18px; letter-spacing: -.02em; }
+  & .s-title { font-size: 14.5px; font-weight: 600; } & .w-menu-kind { font-size: 12.5px; } & .s-hint { font-size: 12.5px; }
+  & :is(.w-menu-section, .upd-kicker) { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--mut); }
+  & :is(.s-row, .w-menu-section, .w-menu-note, .w-menu-foot, .w-menu-btn) { border-color: var(--line); }
+  & hr { background: var(--line); }
+
+  /* words to type */
+  & :is(.w-input, .wc-edit-row input, .s-input, input[type="text"]) { border: 1px solid transparent; border-radius: 14px; background: var(--soft); color: var(--sol); font-size: 14.5px; }
+  & :is(.w-input, .wc-edit-row input, .s-input, input[type="text"]):focus { border-color: rgba(var(--ink-rgb),.34); background: var(--soft); }
+  & input::placeholder { color: rgba(var(--ink-rgb),.56); }
+  & .wc-edit-row input::placeholder { color: var(--sol); } /* a city's own name */
+  & ::-webkit-search-cancel-button { filter: none; }
+  & .pn-copy input { color: var(--mut); }
+
+  /* one out of a few */
+  & :is(.s-seg, .wcn-tabs, .w-stepper) { background: var(--soft); }
+  & :is(.s-seg, .wcn-tabs) button { font-family: var(--font); font-size: 13px; color: var(--mut); background: none; }
+  & :is(.s-seg, .wcn-tabs) button:hover { color: var(--sol); background: none; }
+  & :is(.s-seg button[aria-checked="true"], .wcn-tabs button[aria-selected="true"], .w-chip[aria-pressed="true"]) { &, &:hover { background: var(--pick); color: var(--pick-on); } }
+  & .w-chip { font-family: var(--font); background: var(--soft); color: var(--mut); } & .w-chip:hover { background: var(--hover); color: var(--sol); }
+  & .w-stepper button { color: var(--sol); } & .w-stepper button:hover:not(:disabled) { background: var(--hover); }
+  & .w-stepper output { font-family: var(--font); font-size: 13.5px; }
+  & .toggle { background: rgba(var(--ink-rgb),.2); } & .toggle::after { background: #fff; }
+  & .toggle:checked { background: var(--flip); } & .toggle:checked::after { background: var(--knob); }
+  & :is(.cd-shapes, .pet-pick, .pet-wear) button { border-radius: 16px; background: var(--soft); color: var(--sol); font-family: var(--font); }
+  & :is(.cd-shapes, .pet-pick, .pet-wear) button[aria-pressed="true"] { background: var(--hover); box-shadow: inset 0 0 0 2px var(--sol); }
+  & .pet-wear button:first-child::before { background: var(--mut); }
+  & .su-shapes button[aria-checked="true"] { background: var(--hover); }
+  & .dw-colors button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--gap), 0 0 0 4px var(--sol); }
+  & .td-pick { height: 36px; border-radius: 99px; background: var(--soft); color: var(--sol); font-family: var(--font); font-size: 14px; } & .td-pick:is(:hover, [aria-expanded="true"]) { background: var(--hover); } & .td-pick.unset span { color: var(--mut); }
+
+  /* buttons */
+  & :is(.btn, .ui-actions button, .upd-btn, .w-actions .w-menu-btn, .dw-add button, .cal-open, .pn-connect) { border-radius: 99px; font-family: var(--font); font-weight: 650; }
+  & :is(.btn.ghost, label.btn, .ui-cancel, .upd-btn, .w-actions .w-menu-btn, .dw-add button) { background: var(--soft); color: var(--sol); } & .cal-open { background: var(--soft); color: var(--sol) !important; }
+  & :is(.btn.ghost, label.btn, .ui-cancel, .upd-btn, .w-actions .w-menu-btn:not(:disabled), .dw-add button, .cal-open):is(:hover, :focus-visible) { background: var(--hover); color: var(--sol); text-decoration: none; }
+  & :is(.btn.primary, .ui-ok, .ui-ok.danger, .upd-btn.primary, .pn-connect) { &, &:hover:not(:disabled) { background: var(--act); color: var(--act-on); } &:hover:not(:disabled) { opacity: .88; } }
+  & .w-menu-btn { color: var(--sol); font-family: var(--font); }
+  & :is(.btn.danger-ghost, .w-actions .w-menu-btn.danger) { &, &:hover:not(:disabled) { background: var(--soft); color: var(--red); } &:hover:not(:disabled) { background: var(--hover); } }
+  & :is(.danger:not(.ui-ok), .form-error, .err, .upd-err, .dw-item-remove) { color: var(--red); }
+  & :is(.wcn-x, .upd-x, .s-info, .wc-edit-btn):is(:hover, :focus-visible) { background: var(--hover); color: var(--sol); } & .s-info { color: var(--mut); } & .wcn-x { background: var(--soft); color: var(--mut); }
+  & :is(button, input, a, summary):focus-visible { outline-color: rgba(var(--ink-rgb),.5); }
+
+  /* lists in there */
+  & :is(.dw-item, .pn-edit-row, .wc-results, .cal-path) { border-radius: 16px; background: var(--soft); } & .dw-item.open { background: var(--hover); }
+  & .dw-item-head { border-radius: 16px; font-family: var(--font); font-size: 14.5px; } & :is(.dw-item-head, .wc-result, .wc-result.sel, .fd-pick-row):is(:hover, :focus-visible, .sel) { background: var(--soft); }
+  & .wcn-steps li::before { background: var(--hover); color: var(--sol); }
+  & .upd-bar { background: var(--hover); } & .upd-bar span, &.done .upd-bar span { background: var(--act); }
+  & .preview-icon { background: var(--soft); box-shadow: 0 0 0 1px var(--line); }
+  &::-webkit-scrollbar-thumb { background-color: rgba(var(--ink-rgb),.24); }
+  &::backdrop { background: color-mix(in srgb, var(--t-night) 42%, transparent); backdrop-filter: blur(6px); }
+}
+body.planner.planner .menu:not(.w-menu) { min-width: 196px; padding: 7px; border-radius: 20px; }
+body.planner.planner .menu:not(.w-menu) button { border-radius: 13px; font-size: 14.5px; font-weight: 550; padding: 9px 12px; }
+body.planner.planner .menu:not(.w-menu) button:is(:hover, :focus-visible) { background: var(--soft); }
+body.planner.planner .w-menu .w-menu-btn.w-menu-btn { border-top: 0; }
+body.planner.planner :is(.menu, dialog) { --gap: color-mix(in oklab, var(--t-night) 84%, #fff); }
+
+body.planner.planner.pl-light :is(.menu, dialog.sheet, dialog.cal-pop, dialog.w-connect, dialog.ui-pop, .upd-note) {
+  --ink-rgb: var(--t-ink); --sol: rgb(var(--t-ink)); --soft: rgba(var(--ink-rgb),.065); --hover: rgba(var(--ink-rgb),.12); --gap: var(--pane);
+  --act: rgb(var(--t-ink)); --act-on: #fff; --pick: rgb(var(--t-ink)); --pick-on: #fff; --flip: rgb(var(--t-ink)); --red: #b0302a; --pane: #fff;
+  color-scheme: light; background: var(--pane); backdrop-filter: none; box-shadow: 0 0 0 1px rgba(var(--t-ink),.05), 0 24px 70px -8px rgba(var(--t-ink),.36);
+  &::backdrop { background: rgba(var(--t-ink),.26); }
+}
+/* the off-white of each theme's cards, and Mono's own blue for what's chosen */
+body.planner.planner.pl-light[data-tint="mocha"] :is(.menu, dialog, .upd-note) { --pane: #fffaef; } body.planner.planner.pl-light[data-tint="pink"] :is(.menu, dialog, .upd-note) { --pane: #fffafa; }
+body.planner.planner.pl-light[data-tint="mono"] :is(.menu, dialog, .upd-note) { --pane: #faf8f5; --act: var(--steel); --pick: var(--steel); --flip: var(--steel); }
+
+body.planner.planner.pl-light .cd-shapes canvas { filter: brightness(.6) saturate(1.7); } /* drawn in light dots */
+body.planner .s-tip { border: 0; border-radius: 15px; background: color-mix(in oklab, var(--t-night) 84%, #fff); color: #fff; backdrop-filter: none; font-family: Urbanist, Inter, system-ui, sans-serif; font-weight: 550; }
+
+/* a word at the bottom, like "No space for this widget" */
+body.planner .w-toast { border: 0; background: color-mix(in oklab, var(--t-night) 84%, #fff); color: #fff; box-shadow: 0 12px 34px rgba(0,0,0,.3); backdrop-filter: none; font-family: Urbanist, Inter, system-ui, sans-serif; font-weight: 600; }

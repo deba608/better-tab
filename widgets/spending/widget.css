@@ -1,0 +1,9 @@
+/* Spendings */
+.widget.theme-own.type-spending { background: #fff; color: #1d1d1f; border-color: rgba(0,0,0,.05); }
+
+.type-spending .dw .bad { color: #ff3b5c; }
+.type-spending .dw-side { justify-content: flex-end; }
+.type-spending :is(.dw-side, .dw-more) form { margin-top: calc(var(--u) * 5); }
+.type-spending.size-4x4 .dw-more form { margin-top: auto; padding-top: calc(var(--u) * 5); }
+.type-spending.size-2x2 form { margin-top: calc(var(--u) * 6); }
+.type-spending.size-2x2 .dw-n { margin-bottom: calc(var(--u) * 2.5) !important; }

@@ -66,7 +66,7 @@ async function checkFolder(dir) {
 
 /** The BetterTab folder, with permission to edit it. Must start from a click (the browser asks).
     beforePick: shown before the folder picker opens (says which folder to choose); false cancels. */
-async function folderToUpdate(beforePick) {
+export async function folderToUpdate(beforePick) {
   let dir = await savedFolder();
   if (dir) {
     const perm = await dir.queryPermission({ mode: 'readwrite' });
@@ -117,7 +117,7 @@ function partsOf(path) {
   if (!parts.length || parts.some((p) => p === '.' || p === '..')) return null;
   return parts;
 }
-async function discard(dir, name) {
+export async function discard(dir, name) {
   try { await dir.removeEntry(name, { recursive: true }); } catch { /* not there */ }
 }
 async function subdir(dir, parts, create) {
@@ -248,9 +248,10 @@ export async function commitFiles(dir, files, onProgress) {
 /**
  * Install release rel ({ version, download }). onStep(text, fraction) reports progress
  * (fraction 0–1 of the whole update, or null while waiting on you).
+ * extraFiles(version): more [path, bytes] to put in with it (the widgets you downloaded).
  * Resolves just before BetterTab reloads itself; throws an Error with a message for the person.
  */
-export async function installUpdate(rel, onStep = () => {}, { beforePick } = {}) {
+export async function installUpdate(rel, onStep = () => {}, { beforePick, extraFiles } = {}) {
   if (!canUpdateInPlace()) throw new Error('This browser can’t update BetterTab in place. Use Download instead.');
   // Never install from a saved record (it could have come from an imported file): ask GitHub now,
   // and only accept a zip from this repository's own releases.
@@ -270,6 +271,7 @@ export async function installUpdate(rel, onStep = () => {}, { beforePick } = {})
   if (!m || m.name !== 'BetterTab') throw new Error('The download isn’t a BetterTab release.');
   if (compareVersions(m.version, await currentVersion()) <= 0) throw new Error(`The download is BetterTab ${m.version}, which isn’t newer than what you have.`);
   if (compareVersions(m.version, rel.version) !== 0) throw new Error('The download doesn’t match the release on GitHub. Use Download instead.');
+  for (const [path, bytes] of (await extraFiles?.(m.version).catch(() => null)) || []) if (!files.has(path)) files.set(path, bytes);
   onStep('Installing…', 0.75);
   if (globalThis.navigator?.locks?.query) {
     const { held } = await navigator.locks.query();

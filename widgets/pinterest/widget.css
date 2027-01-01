@@ -1,0 +1,73 @@
+/* Pinterest widget */
+.pn-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.pn-pin { position: relative; display: block; overflow: hidden; border-radius: 10px; background: rgba(255,255,255,.06); color: #fff; text-decoration: none; min-height: 0; height: 100%; }
+.pn-one { flex: 1; min-height: 0; display: flex; }
+.pn-one .pn-pin { flex: 1; aspect-ratio: auto; height: auto; border-radius: 12px; }
+.pn-pin img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s var(--ease); }
+.pn-pin:hover img, .pn-pin:focus-visible img { transform: scale(1.05); }
+.pn-pin:focus-visible { outline: 2px solid rgba(255,255,255,.9); outline-offset: 2px; }
+.pn-cap {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px;
+  padding: 18px 8px 7px; background: linear-gradient(to top, rgba(0,0,0,.75), transparent);
+  opacity: 0; transition: opacity .2s ease; pointer-events: none;
+}
+.pn-cap b { font-size: 11.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pn-cap small { font-size: 10.5px; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none; }
+.pn-one .pn-cap b { font-size: 13px; }
+.pn-pin:hover .pn-cap, .titles .pn-cap, .sources .pn-cap { opacity: 1; }
+.sources .pn-cap small, .pn-pin:hover .pn-cap small { display: block; }
+.sources:not(.titles) .pn-pin:not(:hover) .pn-cap b { display: none; }
+.pn-grid.loading .pn-pin { animation: pn-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pn-pulse { from { opacity: .45; } to { opacity: 1; } }
+.pn-nav { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 8px; font-size: 12px; color: rgba(255,255,255,.55); }
+.pn-nav button { width: 24px; height: 24px; display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); cursor: pointer; }
+.pn-nav button:hover { background: rgba(255,255,255,.14); color: #fff; }
+.pn-nav button:first-child svg { transform: rotate(-90deg); }
+.pn-nav button:last-child svg { transform: rotate(90deg); }
+.pn-msg { padding: 6px 4px 4px; font-size: 13px; color: rgba(255,255,255,.65); }
+.pn-msg p { margin: 0 0 8px; line-height: 1.4; }
+.pn-msg button { border: 0; padding: 7px 12px; border-radius: 9px; background: rgba(255,255,255,.1); color: #fff; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.pn-msg button:hover { background: rgba(255,255,255,.16); }
+.pn-note { margin: 8px 2px 0; font-size: 11.5px; color: rgba(255,255,255,.45); }
+/* Pinterest settings */
+.pn-edit { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px; }
+.pn-edit-row { display: flex; align-items: center; gap: 6px; padding: 6px 4px 6px 11px; border-radius: 10px; background: rgba(255,255,255,.06); font-size: 13.5px; font-weight: 550; }
+.pn-edit-row span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-hint { margin: 0; font-size: 12px; line-height: 1.45; color: rgba(255,255,255,.5); }
+.pn-hint a { color: #fff; }
+.pn-hint.err { color: #ff8f86; }
+.pn-hint[hidden] { display: none; }
+.pn-copy { display: flex; gap: 6px; }
+.pn-copy input { font-size: 12px; color: rgba(255,255,255,.75); }
+.w-menu .pn-copy .w-menu-btn, .w-menu .pn-connect, .w-menu .w-actions-inline .w-menu-btn {
+  width: auto; flex: none; text-align: center; padding: 7px 12px; border: 0; border-radius: 9px;
+  background: rgba(255,255,255,.07); font-size: 13px; font-weight: 600;
+}
+.w-menu .pn-connect { background: #fff; color: #0d1214; }
+.w-menu .pn-connect:hover:not(:disabled) { background: #fff; text-decoration: none; opacity: .9; }
+.w-actions-inline { display: flex; gap: 8px; }
+.w-menu .w-actions-inline .w-menu-btn { flex: 1; }
+.w-menu .w-actions-inline .w-menu-btn.danger { background: rgba(255,120,110,.12); }
+.wcn-editor .pn-edit { padding: 0; }
+
+/* Pinterest: the set-up sits in the middle of the widget */
+.pn-msg:has(.pn-logo) { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 10px; }
+.pn-logo { width: 34px; height: 34px; display: grid; color: #e60023; margin-bottom: 6px; }
+.pn-logo svg { width: 100%; height: 100%; }
+.pn-msg:has(.pn-logo) p { max-width: 240px; color: rgba(255,255,255,.7); }
+.pn-msg:has(.pn-logo) button { background: #fff; color: #0d1214; border-radius: 999px; padding: 8px 16px; }
+.pn-msg:has(.pn-logo) button:hover { background: #f1f1f1; }
+.type-pinterest .w-body:has(.pn-msg .pn-logo) .pn-box { height: 100%; }
+
+/* White by default */
+.widget.type-pinterest.theme-own { background: #fff; color: #1d1d1f; border-color: rgba(0,0,0,.05); box-shadow: 0 14px 36px rgba(0,0,0,.22); }
+.type-pinterest.theme-own .w-move, .type-pinterest.theme-own .w-close { color: rgba(0,0,0,.35); }
+.type-pinterest.theme-own .w-move:hover, .type-pinterest.theme-own .w-close:hover { color: #1d1d1f; }
+.type-pinterest.theme-own .pn-msg, .type-pinterest.theme-own .pn-msg:has(.pn-logo) p { color: rgba(0,0,0,.55); }
+.type-pinterest.theme-own .pn-msg button, .type-pinterest.theme-own .pn-msg:has(.pn-logo) button { background: #1d1d1f; color: #fff; }
+.type-pinterest.theme-own .pn-msg:has(.pn-logo) button:hover { background: #000; }
+.type-pinterest.theme-own .pn-note, .type-pinterest.theme-own .pn-nav { color: rgba(0,0,0,.45); }
+.type-pinterest.theme-own .pn-nav button { background: rgba(0,0,0,.06); color: rgba(0,0,0,.6); }
+.type-pinterest.theme-own .pn-nav button:hover { background: rgba(0,0,0,.1); color: #1d1d1f; }
+.type-pinterest.theme-own .pn-grid.loading .pn-pin { background: rgba(0,0,0,.06); }

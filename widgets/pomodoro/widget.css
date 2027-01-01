@@ -1,0 +1,81 @@
+/* Pomodoro: a ring of small lines around the time. They're all lit at the start and go out one by one.
+   --ac: lit lines (orange, green on a break). --act: the same colour for words. --off: lines that have gone out. */
+.type-pomodoro .dw { --ac: #ff5c0f; --act: #ff6a24; --off: color-mix(in srgb, var(--ac) 24%, #2a2422); --key: #fff; --keyt: #161618; --mut: color-mix(in srgb, currentColor 52%, transparent); }
+.type-pomodoro .dw.brk { --ac: #2fd09c; --act: #43d8a8; --off: color-mix(in srgb, var(--ac) 22%, #20282a); }
+.widget.type-pomodoro.theme-own { background: #1b1b1c; color: #fff; border-color: rgba(255,255,255,.05); box-shadow: 0 18px 44px rgba(0,0,0,.35); }
+.widget.type-pomodoro.bg-white { background: #fff; color: #17171a; border-color: rgba(0,0,0,.05); }
+.bg-white .dw.pm { --ac: #ff5a0a; --act: #d44600; --off: #f6dfd3; --key: #17171a; --keyt: #fff; --mut: color-mix(in srgb, currentColor 62%, transparent); }
+.bg-white .dw.pm.brk { --ac: #14b485; --act: #0b7f5d; --off: #d3ece4; }
+.widget.type-pomodoro:not(.theme-own, .bg-white) .dw { --act: #ffb58f; --off: rgba(255,255,255,.2); --mut: rgba(255,255,255,.78); }
+.widget.type-pomodoro:not(.theme-own, .bg-white) .dw.brk { --act: #9df0d2; }
+
+/* The ring, and the time in it */
+.pm-dial { position: relative; flex: none; width: calc(var(--d) * 1); height: calc(var(--d) * 1); --d: calc(var(--u) * 84); }
+.pm-dial svg.pm-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pm-ring path { d: path('M0 -38.5V-47'); fill: none; stroke: var(--off); stroke-width: 3; stroke-linecap: round; transition: opacity .35s, d .35s cubic-bezier(.3,1.3,.5,1); }
+.pm-ring.fine path { d: path('M0 -40V-47.5'); stroke-width: 2; }
+.pm-ring.lit path { stroke: var(--ac); opacity: 0; } /* the same lines again on top, so only the lit ones glow */
+.pm-ring.lit .on { opacity: 1; }
+.pm-ring .end { d: path('M0 -38.5V-50'); }
+.pm-ring.fine .end { d: path('M0 -40V-50.5'); }
+.pm.held .pm-ring .on { opacity: .62; }
+.theme-own .pm.going .pm-ring.lit { filter: drop-shadow(0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--ac) 48%, transparent)); }
+.pm-in { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
+.pm-time { font-size: calc(var(--d) * .235); font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.pm-time.long { font-size: calc(var(--d) * .19); }
+.pm-ends { margin-top: calc(var(--u) * 3); color: var(--mut); font-size: calc(var(--u) * 7); line-height: 1.2; white-space: nowrap; }
+
+/* The words and buttons around it */
+.pm-name { color: var(--act); font-size: calc(var(--u) * 8.6); font-weight: 650; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; transition: color .35s; }
+.pm-rounds { display: flex; gap: round(calc(var(--u) * 2.1), 1px); height: calc(var(--u) * 7.2); }
+.pm-rounds[hidden] { display: none; }
+.pm-rounds i { width: round(calc(var(--u) * 2.1), 1px); border-radius: 9px; background: var(--off); transition: background .35s; }
+.pm-rounds i.on { background: var(--ac); }
+.pm-rounds.many { gap: round(calc(var(--u) * 1.4), 1px); }
+.pm-rounds.many i { width: round(calc(var(--u) * 1.4), 1px); }
+.dw .pm-go { flex: none; display: grid; place-items: center; width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 50%; background: var(--key); color: var(--keyt); transition: opacity .15s; }
+.dw .pm-go:hover { opacity: .86; }
+.pm-go svg { width: 52%; height: 52%; }
+.dw .pm-skip { flex: none; display: grid; place-items: center; width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; color: var(--mut); opacity: 0; transition: opacity .2s, color .15s, background .15s; }
+.widget:hover .pm-skip, .dw .pm-skip:focus-visible { opacity: 1; }
+.dw .pm-skip:hover { color: inherit; background: var(--soft); }
+.pm-skip svg { width: 62%; height: 62%; }
+.pm button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dw .pm-go:focus-visible { outline-color: var(--key); }
+.dw input.pm-task { height: auto; padding: calc(var(--u) * 1) 0; border-radius: 0; background: none; font-size: calc(var(--u) * 8); font-weight: 500; text-overflow: ellipsis; }
+.dw input.pm-task:focus-visible { outline: none; box-shadow: 0 1px 0 var(--ac); }
+.pm-task[hidden] { display: none; }
+.pm-meta { color: var(--mut); font-size: calc(var(--u) * 7); white-space: nowrap; }
+
+/* Small: the ring fills the card, with the words in its corners */
+.size-2x2 .pm { padding: 0; }
+.size-2x2 .pm-name { position: absolute; left: calc(var(--u) * 9); top: calc(var(--u) * 8.5); font-size: calc(var(--u) * 7.8); }
+.size-2x2 .pm-rounds { position: absolute; right: calc(var(--u) * 9.5); top: calc(var(--u) * 9); height: calc(var(--u) * 6.6); }
+.size-2x2 .pm-dial { --d: calc(var(--u) * 78); margin: auto; translate: 0 calc(var(--u) * 5); }
+.size-2x2 .pm-in { gap: calc(var(--u) * 3); padding-top: calc(var(--u) * 9); }
+.size-2x2 .pm-go { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
+.size-2x2 .pm-skip { position: absolute; right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+
+/* Wide: the ring on the left */
+.size-4x2 .pm { flex-direction: row; align-items: center; gap: calc(var(--u) * 14); padding: 0 calc(var(--u) * 11) 0 calc(var(--u) * 10); }
+.size-4x2 .pm-side { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; padding: calc(var(--u) * 11) 0 calc(var(--u) * 10); }
+.pm-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 4); }
+.size-4x2 .pm-task { margin-top: calc(var(--u) * 5); }
+.pm-foot { display: flex; align-items: center; gap: calc(var(--u) * 3); margin-top: auto; }
+.pm-foot .pm-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Tall and Large: the ring in the middle, the task and the buttons under it */
+:is(.size-2x4, .size-4x4) .pm-dial { margin: auto; }
+:is(.size-2x4, .size-4x4) .pm-side { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+:is(.size-2x4, .size-4x4) .pm-foot { margin: 0; }
+.size-2x4 .pm-dial { --d: calc(var(--u) * 82); }
+.size-4x4 .pm-dial { --d: calc(var(--u) * 124); }
+.size-4x4 .pm-name { font-size: calc(var(--u) * 10.5); }
+.size-4x4 .pm-rounds { height: calc(var(--u) * 9); gap: round(calc(var(--u) * 2.6), 1px); }
+.size-4x4 .pm-rounds i { width: round(calc(var(--u) * 2.6), 1px); }
+.size-4x4 .pm-ends { font-size: calc(var(--u) * 8); }
+.size-4x4 .pm-side { flex-direction: row; align-items: center; }
+.size-4x4 .pm-words { flex: 1; min-width: 0; }
+.size-4x4 .pm-go { width: calc(var(--u) * 23); height: calc(var(--u) * 23); }
+.size-2x4 .pm-foot { gap: calc(var(--u) * 1.5); }
+.size-2x4 .pm-skip { width: calc(var(--u) * 12); }

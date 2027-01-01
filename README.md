@@ -40,7 +40,7 @@ A few ideas guide every decision:
 
 - **Calm first.** The page should feel like looking out of a window, not at a dashboard. Everything that isn't the picture and the time stays small, soft and out of the way until you need it.
 - **Yours, not ours.** Your apps, your wallpapers, your layout. Chill and Work modes let the same browser feel different at 11 pm on a Sunday and 10 am on a Monday.
-- **Private by default.** There's no account, no server and no tracking. Your settings, notes and watch history live in your browser and never leave it. Even the 3D wallpaper engine runs entirely on your own computer.
+- **Private by default.** There's no account, no server and no tracking. Your settings, notes, tasks and watch history live in your browser and never leave it. Even the 3D wallpaper engine runs entirely on your own computer.
 - **Fast and light.** It's plain HTML, CSS and JavaScript with no framework and no build step, so a new tab opens instantly.
 
 ## Features
@@ -52,6 +52,9 @@ A few ideas guide every decision:
 - Clock size, weight, fade and position, wallpaper blur, small clock in the top bar, 12/24-hour time
 - Text turns dark automatically on light wallpapers so it stays readable
 - Night mode that dims everything for late evenings
+- Minimal look that hides the buttons until you point at them (**Settings → Advanced → Top bar**)
+- Choose what sits in the top bar, right on the page (**Settings → Top bar → Edit**). Add and Settings can sit there or in the app bar
+- Right-click the wallpaper to add an app or widget, change the wallpaper or open Settings
 
 **3D Wallpaper Engine**
 - Turn any photo into a wallpaper with the clock behind the subject
@@ -63,23 +66,55 @@ A few ideas guide every decision:
 - Bar or Drawer style, drag to reorder, keyboard navigation
 - One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
 - Start typing anywhere on the page to search
+- Optional: type straight into the search bar when you open a new tab, instead of Chrome's address bar (**Settings → Search → Type in**)
+- Save for later: right-click any page or link to keep it for another time
+- Tabs & saved, top right: saved pages, open tabs and recently closed tabs in one place
 
 **Modes**
 - Chill and Work (and more), each with its own apps, wallpaper and clock
 - Optional fully separate setups per mode
 
 **Widgets**
-- To-do, Notes, Sticky note, Pomodoro, World clock, Weather, Calendar, Events, App folder
+- To-do, Notes, Scripts, Sticky note, Pomodoro, World clock, Weather, Calendar, Events, App folder
+- Goals, Countdown, Day ring, Year, Spendings, Focus candle and Breathe
+- Water, Supplements, Sleep and Reading: tap or drag to log your day
+- Downloadable widgets: **Add → Widgets → Downloadable** has more, each with its own Download button. For now Eye break, Coffee (or tea) and Pinterest
 - Gmail accounts: every Gmail account signed in on your browser, one click to each inbox
 - App folders that grow with your apps, or stay a compact square with the rest one click away
-- GitHub contributions, GitLab, Jira and Pinterest
-- Snap to a grid or move freely; several sizes; each has its own small settings menu
+- GitHub contributions, GitHub repo, GitLab and Jira
+- Snap to a grid or move freely, where you can drag a widget's corner to resize it (right-click → Appearance) and stack widgets; several sizes; each has its own small settings menu
 
 **Notes**
 - A built-in notes app that opens over the page, with starred notes pinned to the top
 
+**Scripts**
+- A built-in app for video scripts, sorted into Ideas and Writing, with a widget that shows the same ones
+- Press Posted when a script is out: it moves to Done, folded away at the bottom of the list
+- Hold a script and drag it to put them in your own order (or `Option/Alt` + `↑` `↓`)
+- Keep several versions of a script, name them and pick the one you'll use
+- A brief beside each script for ideas, pictures and links; links turn into bubbles you can click
+- Posts in the planner's Content page use the same scripts
+
+**Planner**
+- The round button beside the mode switch opens it, and closes it again: your day, calendar, goals, habits, health, focus and journal on one page
+- Uses the same data as your widgets and To-do, so a change in one shows in the other
+- **Vision board:** pictures, notes, text and stickers you move freely, with connectors between them
+- **Content:** posts from idea to posted, as stages or on a month, each with its script, brief, caption, steps and cover
+- **Money:** income, spending, budgets, bills and savings, from the same list as the Spendings widget
+- **Your week:** a look back at what got done. Press `?` in the planner for its keyboard shortcuts
+- Its own calendar works with nothing connected; connect Google Calendar or another one and its events show too
+- The bar at the left has its pages, with your apps below. Turn it off in Settings → Advanced → Modes
+
+**To-do**
+- A built-in to-do app, with lists, due dates, repeating tasks, steps, priorities and notes
+- Type it as you'd say it: `Pay rent tomorrow 5pm !high #Home`
+- Today, Upcoming, Starred and Done views, search, sorting and drag to reorder
+- Optional reminders when a task's time comes
+- The To-do widget shows any of your lists on the new tab
+
 **Keep watching**
 - Pick up where you left off on Prime Video, Netflix and JioHotstar
+- Finished an episode? The card moves on to the next one
 - Only what you watch in this browser, saved only on this computer
 
 ## Install in Chrome
@@ -124,17 +159,19 @@ If you cloned the repository instead, just `git pull` and press reload.
 
 ### Uninstalling
 
-Click **Remove** on BetterTab's card in `chrome://extensions`. This also deletes everything BetterTab saved in your browser. If you want to keep your apps, modes and settings, use **Settings → Backup → Export** first (wallpapers you made aren't included in the backup).
+Click **Remove** on BetterTab's card in `chrome://extensions`. This also deletes everything BetterTab saved in your browser. If you want to keep your apps, modes and settings, use **Settings → Advanced → Backup and updates → Export** first (wallpapers you made aren't included in the backup).
 
 ## Getting started
 
-- **Add an app:** press **+** in the dock and paste a link. The name and icon fill in by themselves.
+- **Add an app:** press **Add** (the plus) in the app bar and paste a link. The name and icon fill in by themselves.
 - **Edit an app:** right-click it to rename, change its icon, move it to another mode or remove it. Drag to reorder.
-- **Switch modes:** use the Chill / Work pills in the top-left corner.
-- **Add a widget:** press **+**, open the Widgets tab and pick one. Right-click a widget, or use its gear, for its settings.
-- **Change the wallpaper:** open **Settings → Wallpaper**.
-- **Change the clock:** open **Settings → Clock** for its position, size and 12/24-hour time. Turn on **Advanced settings** for colour, fade, weight and more.
-- **Make your own 3D wallpaper:** **Settings → Wallpaper → 3D Wallpaper Engine → Download**, then **Open**.
+- **Switch modes:** use the Chill / Work pills in the top-left corner. The round button beside them opens Planner; click it again to go back.
+- **Add a widget:** press **Add** and open the Widgets tab. Each one shows a preview; pick a size and press Add. Right-click a widget, or use its gear, for its settings.
+- **Change settings:** **Simple** has the everyday settings on one page: what shows on your page, the app bar, the clock, the top bar and search. **Advanced** has every setting, by section.
+- **Connect your calendar:** open **Settings → Calendar**, or press Connect in a calendar widget. You do it once and every calendar widget uses it.
+- **Change the wallpaper:** open **Settings**; wallpapers are at the top.
+- **Change the clock:** its size, position and 12/24-hour time are in **Settings → Simple**. **Settings → Advanced → Clock** adds colour, fade, weight and more.
+- **Make your own 3D wallpaper:** **Settings → Advanced → Wallpaper → 3D Wallpaper Engine → Download**, then **Open**.
 
 ### Keyboard shortcuts
 
@@ -145,29 +182,38 @@ Click **Remove** on BetterTab's card in `chrome://extensions`. This also deletes
 | `Shift` + `Enter` | Search the web |
 | `←` `→` | Move between apps in the dock |
 | `↑` | Open the app drawer (Drawer style) |
-| `Esc` | Close the drawer, a menu or Notes |
+| `Esc` | Close the drawer, a menu, Notes, Scripts or To-do |
 | `⌘/Ctrl` + `N` | New note (in Notes) |
 | `⌘/Ctrl` + `D` | Star the note (in Notes) |
+| `N` | New task (in To-do) |
+| `Space`, `Enter`, `Delete` | Tick, open or delete the selected task (in To-do) |
 
 ## Privacy
 
 BetterTab has no backend. It doesn't collect analytics, doesn't use cookies and doesn't send your data anywhere.
 
-- **Settings, apps, notes, widgets and wallpapers** are stored in your browser (`chrome.storage` and IndexedDB).
-- **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. Turning it off deletes what was saved.
+- **Settings, apps, notes, tasks, widgets and wallpapers** are stored in your browser (`chrome.storage` and IndexedDB).
+- **Your calendar link** is saved once for all calendar widgets, stays in your browser, and is never part of a backup. BetterTab reads your calendar straight from it.
+- **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. When you finish an episode on Prime Video or Netflix, it opens that show's page in the background to find the next one. On JioHotstar it uses the episodes you've seen listed there. Turning it off deletes what was saved.
+- **Tabs & saved** lists your open and recently closed tabs only while its panel is open, and never stores them. Pages you save for later stay in your browser, and are part of a backup you export.
 - **Gmail accounts** reads Gmail's own inbox feed (`mail.google.com/mail/u/0/feed/atom`, `/u/1`, …) with your browser's existing Gmail sign-in, to learn which email is at each number. Nothing else is used, and the list is kept on this computer and left out of backups.
-- **Update check:** once a day BetterTab asks GitHub (`api.github.com`) for the latest release, to tell you when a new version is out. It sends nothing about you, and you can turn it off in **Settings → About**.
-- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the depth model from Hugging Face when you choose to download it, and the services you connect in widgets (Google Calendar, GitHub, GitLab, Jira, Pinterest). Tokens for those stay on this computer and are left out of backups.
+- **Update check:** once a day BetterTab asks GitHub (`api.github.com`) for the latest release, to tell you when a new version is out. It sends nothing about you, and you can turn it off in **Settings → Advanced → Backup and updates**.
+- **Downloadable widgets** come from this repository on GitHub (`raw.githubusercontent.com`) and are saved into your BetterTab folder. BetterTab reads the list when you open the Add screen's widgets, and asks before it saves anything into the folder.
+- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the depth model from Hugging Face when you choose to download it, and the services you connect in widgets (Google Calendar, GitHub, GitLab, Jira, Pinterest). Tokens for those stay on this computer and are left out of backups. The GitHub repo widget reads a public repository from `api.github.com` with no token. A token is optional, and only so it can show review requests, mentions and failing checks.
 
 ### Why it asks for these permissions
 
 | Permission | Why |
 | --- | --- |
-| `storage`, `unlimitedStorage` | Save your settings, notes and wallpapers locally |
+| `storage`, `unlimitedStorage` | Save your settings, notes, tasks and wallpapers locally |
 | `favicon` | Show site icons for your apps |
 | `geolocation` | Local weather, only if you allow it (you can type a city instead) |
 | `identity` | Sign in to Pinterest for the Pinterest widget |
-| Access to all sites | Find app icons from any site you add, and read watch progress on streaming sites |
+| `contextMenus` | Add “Save for later” to the right-click menu |
+| `alarms` | Know when a to-do reminder is due |
+| `notifications` (optional) | Show to-do reminders, only after you switch on **Reminders** in To-do |
+| `sessions` (optional) | List recently closed tabs, only after you click **Show** in Tabs & saved |
+| Access to all sites | Find app icons from any site you add, read watch progress on streaming sites, and show the names of your open tabs in Tabs & saved |
 
 ## Project structure
 
@@ -175,16 +221,30 @@ BetterTab has no backend. It doesn't collect analytics, doesn't use cookies and 
 better-tab/
 ├── manifest.json        Chrome extension manifest (MV3)
 ├── newtab.html          The new tab page
-├── styles.css           All styles for the new tab
+├── styles.css           Styles for the new tab
+├── todo.css             Styles for the To-do app
+├── planner.css          Styles for planner mode
+├── add-sheet.css        Styles for the Add screen (apps and widgets)
+├── widgets/             Every widget, one folder each (code and look). How to change or add one: widgets/README.md
 ├── engine.html/.css     The 3D Wallpaper Engine page
 ├── js/
 │   ├── app.js           Boot, settings, dock, wallpapers, clock, modes
-│   ├── widgets*.js      The widget layer and every widget type
+│   ├── widgets.js       The widget layer: placing, moving, resizing and settings
+│   ├── widget-kit.js, list-kit.js  Pieces that widgets share
+│   ├── widget-store.js  Downloadable widgets: download, update and delete
+│   ├── calendar-link.js, calendar-feed.js  The calendar link all calendar widgets share, and the popup to connect it
+│   ├── widget-previews.js  The widget previews in the Add screen
 │   ├── notes.js         The Notes app
+│   ├── scripts*.js, brief.js, prompter.js  The Scripts app, its briefs, saved data and read aloud view
+│   ├── todo*.js         The To-do app and its saved data
+│   ├── planner*.js, plan-store.js, journal-kit.js  Planner mode and its saved data
+│   ├── tabs-panel.js    Tabs & saved: saved pages, open and recently closed tabs
 │   ├── search.js        Search bar and engines
+│   ├── type-first.js    Starts a new tab in the search bar, when that's on
 │   ├── engine.js        3D Wallpaper Engine (depth model + cut-out)
 │   ├── palette.js       Clock colours picked from a picture
 │   ├── watch-*.js       Keep watching content scripts
+│   ├── watch-next.js    Finds the episode after a finished one
 │   └── ...              Storage, weather, motion, dialogs and helpers
 ├── assets/              Icons, fonts and built-in wallpapers
 └── vendor/ort/          ONNX Runtime Web (runs the depth model)

@@ -1,4 +1,4 @@
-// Pinterest for the Pinterest widget.
+// Reads pins for the Pinterest widget (widget.js).
 //
 // Pins always come from Pinterest's public RSS feeds (newest pins first, ~25 per feed).
 // Which feeds:
@@ -7,7 +7,8 @@
 //              boards you follow and show their newest pins. (Pinterest's API has no
 //              home feed, so this is the closest thing to "new pins for me".)
 // The sign-in token stays in this browser's extension storage and is left out of backups.
-import * as store from './store.js';
+import * as store from '../../js/store.js';
+import { isSafeUrl } from '../../js/icons.js';
 
 const AUTH_KEY = 'pinterest:auth';            // { appId, secret, token, refresh, expiresAt, username }
 const FOLLOW_KEY = 'pinterest:following';     // { at, feeds: [{ feed, label }] }
@@ -57,7 +58,7 @@ async function readFeed({ feed, label }, force = false) {
     const desc = get('description');
     const src = /<img[^>]+src="([^"]+)"/i.exec(desc)?.[1] || '';
     return {
-      link: get('link') || get('guid'),
+      link: [get('link'), get('guid')].find(isSafeUrl),
       title: get('title').slice(0, 140),
       // Feeds carry small 236px images; ask for the 474px version instead.
       img: src.replace(/\/(\d+x|\d+x\d+(_RS)?)\//, '/474x/'),
