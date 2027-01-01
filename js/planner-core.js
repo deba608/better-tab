@@ -137,7 +137,7 @@ export function cleanPlanner(v) {
   const was = p.v >= 4 && obj(p.size) ? p.size : Object.fromEntries((Array.isArray(p.wide) ? p.wide : []).map((k) => [k, '2x1']));
   const some = (list, from, otherwise) => (Array.isArray(list) ? [...new Set(list)].filter((x) => from.includes(x)) : otherwise);
   return {
-    on: !!p.on, seen: !!p.seen, asked: !!p.asked || !!p.name, v: 4, name: str(p.name, 40), theme: ['dark', 'auto'].includes(p.theme) ? p.theme : 'light', tint: TINTS.some(([k]) => k === p.tint) ? p.tint : WAS[p.tint] || 'lavender',
+    on: !!p.on, seen: !!p.seen, asked: !!p.asked || !!p.name, toured: !!p.toured, v: 4, name: str(p.name, 40), theme: ['dark', 'auto'].includes(p.theme) ? p.theme : 'light', tint: TINTS.some(([k]) => k === p.tint) ? p.tint : WAS[p.tint] || 'lavender',
     first: [0, 1, 6].includes(p.first) ? p.first : null,
     size: Object.fromEntries(Object.entries(was).filter(([k, z]) => CARDS.includes(k) && sizesOf(k).includes(z))),
     cards: !(p.v >= 2) && String(p.cards) === FIRST_START ? START : p.v >= 4 || !Array.isArray(p.cards) ? some(p.cards, CARDS, START) : [...new Set(['week', 'brain', ...some(p.cards, CARDS, START)])], hide: some(p.hide, PAGES, []), view: ['day', 'month', 'list'].includes(p.view) ? p.view : 'week', cal: { n: Number.isInteger(p.cal?.n) && p.cal.n >= 1 && p.cal.n <= 7 ? p.cal.n : 5, work: !!p.cal?.work, tall: !!p.cal?.tall, big: ['all', 'time'].includes(p.cal?.big) ? p.cal.big : '', mute: (Array.isArray(p.cal?.mute) ? p.cal.mute : []).filter(goodId).slice(0, 40) }, posts: ['week', 'month'].includes(p.posts) ? p.posts : 'stages', postsSmall: !!p.postsSmall, paper: ['dots', 'lines', 'plain'].includes(p.paper) ? p.paper : 'grid',

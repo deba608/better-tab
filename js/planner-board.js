@@ -7,6 +7,7 @@ import { openMenu } from './todo-pop.js';
 import { M } from './planner-menu.js';
 import { BIN, openBox, closeItem } from './planner-item.js';
 import { G, COLOR, INNER, put, kindClass, btn, dots, stickers } from './board-kit.js';
+import { welcomeBoard } from './planner-welcome.js';
 import { PAPERS, INKS, FRAMES, ARROWS, SHAPES, GROUNDS, PATTERNS, STARTS, isLight, setGround, startBoard, curveOf, bendTo } from './board-core.js';
 
 /** env: toast(text, undo), draw() → the planner's page again */
@@ -432,7 +433,7 @@ export function createBoard(env) {
 
   const on = {
     vgo: (b) => { if (b.dataset.id !== board().id) goTo(b.dataset.id); else rename(); return false; },
-    vnew: (b) => { openMenu(b, 'New board', STARTS.map(([value, label]) => ({ value, label })), '', (v) => addBoard(startBoard(v, uid), rename)); return false; },
+    vnew: (b) => { openMenu(b, 'New board', [...STARTS, ['welcome', 'Welcome']].map(([value, label]) => ({ value, label })), '', async (v) => { if (v === 'welcome') addBoard(await welcomeBoard()); else addBoard(startBoard(v, uid), rename); }); return false; },
     vmore: (b) => { boardMenu(b, board().id); return false; },
     vlook: (b) => { look(b.getBoundingClientRect()); return false; },
     vfull: () => { setFull(!full); return false; },

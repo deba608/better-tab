@@ -292,6 +292,19 @@ body.planner:not(.pl-light) .fd-list .quick button { background: color-mix(in sr
 .pl-scrim.in { opacity: 1; }
 .pl-pop { width: min(370px, 100%); max-height: 100%; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 16px; border-radius: 26px; border: 0; background: var(--pop); backdrop-filter: blur(34px) saturate(165%); box-shadow: inset 0 1px 0 rgba(var(--ink-rgb),.18), inset 0 0 0 1px rgba(var(--ink-rgb),.1), 0 24px 70px rgba(0,0,0,.4); font: 500 14px/1.45 Urbanist, Inter, system-ui, sans-serif; transform: translateY(10px) scale(.97); transition: transform .32s cubic-bezier(.32,.72,0,1); }
 .in > .pl-pop { transform: none; }
+/* a look around: everything but the thing it's about is dimmed */
+.pl-scrim.pl-guide { display: block; padding: 0; background: none; overflow: hidden; transition-duration: .26s; }
+.gd-hole { position: absolute; box-shadow: 0 0 0 200vmax rgba(8,9,14,.56), inset 0 0 0 1.5px rgba(255,255,255,.34); transition: all .5s cubic-bezier(.32, .72, 0, 1); }
+.pl-guide .pl-pop { position: absolute; left: 0; top: 0; width: min(330px, calc(100% - 24px)); padding: 20px; gap: 16px; transition: translate .5s cubic-bezier(.32, .72, 0, 1); }
+body.planner .pl-guide.pl-scrim .pl-pop.pl-pop { background: color-mix(in oklab, var(--t-night) 88%, #fff); backdrop-filter: none; }
+body.planner.pl-light .pl-guide.pl-scrim .pl-pop.pl-pop { background: #fff; }
+.pl-guide:not(.in) :is(.gd-hole, .pl-pop) { transition: none; }
+.gd-words p { margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: rgba(var(--ink-rgb),.74); }
+.pl-guide .pl-pop-foot { align-items: center; margin: 0; }
+.pl-pop-foot .gd-dots { display: flex; gap: 5px; }
+.gd-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(var(--ink-rgb),.24); transition: background .25s; }
+.gd-dots i.on { background: var(--sol); }
+
 /* what to call you: everything behind it out of focus */
 .pl-hi { background: rgba(8,9,14,.34); backdrop-filter: blur(30px) saturate(125%); transition-duration: .4s; }
 .pl-hi .pl-pop { width: min(440px, 100%); gap: 20px; padding: 32px 30px 26px; background: rgba(var(--ink-rgb),.1); backdrop-filter: none; border-radius: 34px; }

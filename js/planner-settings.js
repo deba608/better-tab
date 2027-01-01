@@ -8,7 +8,7 @@ import { REMIND, TINTS, cleanPlanner } from './planner-core.js';
 const GRIP = ico('<path d="M9 6.500v.01M15 6.500v.01M9 12v.01M15 12v.01M9 17.500v.01M15 17.500v.01"/>'.replace(/(\.\d)00/g, '$1'));
 const SETS = ['water', 'sleep', 'supps', 'reading', 'pomodoro', 'candle', 'countdown', 'goals', 'dayring', 'spending'], TWICE = ['goals', 'water', 'pomodoro', 'sleep', 'supps', 'reading', 'dayring', 'countdown'];
 
-/** env: the planner's. own: pages() → all pages that move, calendar() → its state, go(page), keys(), backup(), restore(file). */
+/** env: the planner's. own: pages() → all pages that move, calendar() → its state, go(page), keys(), guide(), backup(), restore(file). */
 export function createSettings(P, env, own) {
   let moving = null;
   const st = () => P.st();
@@ -24,7 +24,7 @@ export function createSettings(P, env, own) {
   function view() {
     const s = st(), twice = TWICE.map((t) => [t, env.copies(t)]).filter(([, c]) => c.length > 1), mins = plan.get().remind;
     const line = (f, name, v, ph) => row(name, `<form data-f="${f}" data-blank><input name="t" maxlength="40" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${name}" data-commit></form>`);
-    const look = `<section class="pg-card"><div class="pg-scroll"><div class="pg-h"><b>You</b></div>
+    const look = `<section class="pg-card"><div class="pg-scroll">${row('Quick start', '<button type="button" class="pl-btn" data-a="sguide">Start</button>', 'A short look at what lives where')}<div class="pg-h"><b>You</b></div>
       ${line('name', 'Your name', s.name, 'Your name')}${line('say', 'Greeting', s.say, 'Good morning, evening…')}
       <div class="pg-h"><b>Look</b></div>${row('Light or dark', seg('theme', s.theme, [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]))}
       ${row('New theme every day', flip('sturn', '', s.turn, 'New theme every day'))}${row('Moving pictures', flip('spics', '', s.pics, 'Moving pictures'), 'Behind the greeting on Today')}${row('Days at the bottom of Today', flip('sbar', '', s.bar, 'Days at the bottom of Today'))}${row('Apps on the left', flip('sapps', '', s.apps, 'Apps on the left'))}
@@ -62,7 +62,7 @@ export function createSettings(P, env, own) {
         P.toast('Settings are as they started', () => { P.set(was); P.draw(); });
       },
       sshow: (b) => { const l = st().off, v = b.dataset.v; P.set({ off: l.includes(v) ? l.filter((x) => x !== v) : [...l, v] }); },
-      sgrip: () => false, skeys: () => { own.keys(); return false; }, sback: () => { env.backup(); return false; },
+      sgrip: () => false, sguide: () => { own.guide(); return false; }, skeys: () => { own.keys(); return false; }, sback: () => { env.backup(); return false; },
       srest: () => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json' }); f.onchange = () => { if (f.files[0]) env.restore(f.files[0]); }; f.click(); return false; },
       sremind: (b) => {
         openMenu(b, 'Remind me', REMIND.map(([m, label]) => ({ value: String(m), label })), String(plan.get().remind), async (v) => {

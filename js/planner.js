@@ -34,6 +34,9 @@ import { createBar, SETTINGS } from './planner-bar.js';
 import { openItem, openLinked, closeItem, removeItem, putEvent, BIN } from './planner-item.js';
 import { writeDay } from './journal-kit.js';
 import { askName } from './planner-name.js';
+import { startGuide, stopGuide } from './planner-guide.js';
+import { welcome } from './planner-welcome.js';
+import { note } from './quiet-errors.js';
 import { createTools } from './planner-tools.js';
 import { createEdit } from './planner-edit.js';
 import { openFind } from './planner-find.js';
@@ -138,7 +141,7 @@ export function createPlanner(root, env) {
   // Posts have a calendar of their own on Content, so they stay out of this one.
   const events = (from, to) => new Map([...index(from, to)].map(([d, l]) => [d, l.filter((it) => it.kind !== 'post')]));
   const calendar = calendarPage({ ...P, index: events }), board = createBoard({ toast, draw: () => draw() }), posts = createContent(P), cash = createMoney(P, env), focus = createFocus(P, env), habits = createHabits(P), health = createHealth(P, env), aims = createGoals(P, env), diary = createJournal({ ...P, top: (...a) => top(...a), steps: (...a) => steps(...a), short: (d) => short(d), weekday: (d) => weekday(d) });
-  const prefs = createSettings(P, env, { pages: moved, calendar: () => cal.state, keys: openKeys });
+  const prefs = createSettings(P, env, { pages: moved, calendar: () => cal.state, keys: openKeys, guide: () => guide() });
   const lookBack = () => openWeek({ first, widget: env.widget, hidden: () => st().hide });
 
   /* ---------------- your widgets, on a page ---------------- */
@@ -346,6 +349,9 @@ export function createPlanner(root, env) {
     });
   }
   const go = (to) => { if (page === to) return; if (page === 'today') mind.leave(); if (page === 'board') board.leave(); if (page === 'journal') diary.leave(); if (page === 'calendar') calendar.leave(); if (page === 'focus') focus.leave(); if (page === 'money') cash.leave(); page = to; editing = null; edit.stop(); env.closeMenu(); closeMenuAt(); closeItem(); draw(); main.scrollTop = 0; if (st().start === 'last' && page !== 'settings') P.set({ last: page }); };
+  /** A look around: what lives where. */
+  const guide = () => { if (shown) startGuide({ root, page: () => page, go, has: (k) => pageList().some(([x]) => x === k) }, () => P.set({ toured: true })); };
+  const guideSoon = (ms) => { if (!st().toured) setTimeout(() => { if (shown && !st().toured && !document.querySelector('.pl-scrim')) guide(); }, ms); };
   function toast(text, back = null) {
     toastEl.firstChild.textContent = text; undo = back;
     toastEl.lastChild.hidden = !back; toastEl.hidden = false;
@@ -588,6 +594,7 @@ export function createPlanner(root, env) {
       main.replaceChildren(); // widgets here are drawn from what's saved now
       await load();
       if (!shown) return;
+      if (!st().asked) welcome().catch((e) => note('welcome not added', e)); // their first time here
       draw(); // all of it, unseen: nothing is worked out while it comes in
       root.classList.add('in');
       // It comes in as one piece (come), so what would come in by itself on a new page is there already.
@@ -598,16 +605,18 @@ export function createPlanner(root, env) {
       if (!shown) return;
       root.classList.add('here');
       readCal();
-      if (!st().asked) askName((name) => {
+      if (st().asked) guideSoon(700);
+      else askName((name) => {
         P.set({ asked: true, ...(name ? { name } : {}) });
         if (!shown) return;
         draw();
         if (!calm()) main.querySelector('.pl-hello h1')?.animate([{ opacity: 0, translate: '0 18px', filter: 'blur(8px)' }, {}], { duration: 700, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+        guideSoon(1100);
       });
     },
     async hide() {
       if (!shown) return;
-      shown = false; edit.stop(); board.leave(); diary.leave(); focus.quiet(); closeItem(); env.closeMenu(); closeMenuAt(); tools.shut(); toastEl.hidden = true;
+      shown = false; stopGuide(); edit.stop(); board.leave(); diary.leave(); focus.quiet(); closeItem(); env.closeMenu(); closeMenuAt(); tools.shut(); toastEl.hidden = true;
       if (main.contains(document.activeElement)) document.activeElement.blur(); // saves what's being written
       root.classList.remove('here');
       if (!calm()) await Promise.race([Promise.all(root.getAnimations().map((a) => a.finished)).catch(() => {}), new Promise((r) => { setTimeout(r, 700); })]); // until it has faded (.pl in planner.css); it goes down meanwhile (sinkPlanner in app.js)
