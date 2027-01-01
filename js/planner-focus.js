@@ -1,7 +1,7 @@
 // The planner's Focus page: a dial you turn to set the time, today's tasks to work on, sounds, and where your time went.
 // It runs the Pomodoro widget's timer and keeps its data (widgets/pomodoro/widget.js). Look: pages.css.
 import { M } from './planner-menu.js';
-import { esc, ymd, addDays, clamp, clock, hhmm, plural, dragOver, calm, confetti, uid, I, ico } from './widget-kit.js';
+import { esc, ymd, addDays, clamp, clock, hhmm, plural, dragOver, calm, ripple, uid, I, ico } from './widget-kit.js';
 import { sortTasks, dayName, newTask, addTask } from './todo-core.js';
 import { todos, changeTodos } from './todo-store.js';
 import { weekOf } from './planner-core.js';
@@ -117,6 +117,7 @@ export function createFocus(P, env) {
   }
   function setFull(to) {
     if (full === to) return;
+    if (!to) document.activeElement?.blur(); // Esc would put a square outline round the last button pressed
     if (!to && back) { const { page, box } = back; back = null; return swap(false, () => { full = false; if (page === 'focus') P.draw(); else P.go(page); }, box); }
     full = to; P.draw();
     const el = root?.querySelector('.fo-hero');
@@ -154,7 +155,7 @@ export function createFocus(P, env) {
     leave() { full = false; back = null; },
     quiet: () => { full = false; back = null; sound(''); },
     /** The timer reached its end while the planner is open. */
-    over(was) { P.draw(); hear(); if (was === 'focus' && aim() && on(ymd()) >= aim() && on(ymd()) - (log(ymd()).at(-1)?.[1] || 0) < aim()) confetti(root?.querySelector('.fo-tiles .pg-tile')); },
+    over(was) { P.draw(); hear(); if (was === 'focus' && aim() && on(ymd()) >= aim() && on(ymd()) - (log(ymd()).at(-1)?.[1] || 0) < aim()) ripple(root?.querySelector('.fo-tiles .pg-tile')); },
     after(main) { root = main; },
     bind(main) {
       root = main;

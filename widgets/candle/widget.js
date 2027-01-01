@@ -1,6 +1,6 @@
 // Focus candle: a timer you watch burn down, or grow, fill and fly. The drawings are in shapes.js.
 // Shared pieces come from js/widget-kit.js. Its look is in widget.css, and the lit panel is .lit-in in widgets/shared.css.
-import { ymd, dayOf, live, I, ico, pill, calm, clamp, clock, hhmm, confetti, swatches } from '../../js/widget-kit.js';
+import { ymd, dayOf, live, I, ico, pill, calm, clamp, clock, hhmm, ripple, swatches } from '../../js/widget-kit.js';
 import { chime } from '../../js/chime.js';
 import { SHAPES, GLOWS } from './shapes.js';
 
@@ -49,7 +49,7 @@ export default {
         day.n = (day.n || 0) + 1;
         d.end = d.left = 0;
         api.save();
-        if (just) { if (d.sound) { try { chime(); } catch { /* no sound here */ } } setTimeout(() => confetti(v.root.querySelector('.cd-px')), 0); }
+        if (just) { if (d.sound) { try { chime(); } catch { /* no sound here */ } } setTimeout(() => ripple(v.root.querySelector('.cd-px'), GLOWS[glowOf(d)].slice(2, 4)), 0); }
       }
       const s = secs(), on = d.end > 0, n = dayOf(d).n || 0, [, g1, g2, g3, g4, card, card2] = GLOWS[glowOf(d)];
       for (const [k, x] of [['--card', card], ['--card2', card2]]) el?.style.setProperty(k, x);

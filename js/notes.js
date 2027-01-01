@@ -54,7 +54,7 @@ function build() {
         <div class="nt-side-head">
           <h2>Notes</h2>
           <button type="button" class="nt-new" aria-label="New note" title="New note">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg><span>New</span>
           </button>
         </div>
         <ul class="nt-list" role="listbox" aria-label="Your notes"></ul>

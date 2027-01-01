@@ -48,7 +48,7 @@ function build() {
     <div class="nt-scrim"></div>
     <section class="nt-panel td-panel" role="dialog" aria-modal="true" aria-label="To-do">
       <aside class="nt-side td-side">
-        <div class="nt-side-head"><h2>To-do</h2><button type="button" class="nt-new" aria-label="New task" title="New task (N)">${I.plus}</button></div>
+        <div class="nt-side-head"><h2>To-do</h2><button type="button" class="nt-new" aria-label="New task" title="New task (N)">${I.plus}<span>New</span></button></div>
         <label class="td-find">${I.find}<input type="search" placeholder="Search" aria-label="Search tasks"></label>
         <div class="td-nav">
           <ul class="td-views" aria-label="Views"></ul>

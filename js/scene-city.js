@@ -3,12 +3,12 @@
 export default {
   px: 2, // the same as every other picture, so they all look alike
   day: {
-    sky: ['#1d5c70', '#25707d', '#358a8c', '#54a899', '#7cc8a9'], haze: ['#5aa89c', '#478f8f', '#69b6a3'], hazy: '#2f7680', ink: ['#0e3a48', '#134754', '#1a5561', '#246570'], plum: ['#31416e', '#3f5181', '#50659a'], blue: ['#2b5c86', '#36709a', '#4a88ae', '#75adc4'],
-    glass: ['#14505a', '#1b616a', '#28777c', '#4a9c96'], roof: ['#2c3c63', '#384a74', '#4a5f8c'], black: ['#0b2f3c', '#103946', '#174652'], lit: ['#a9dd9a', '#d3f3b0', '#f4ffdc', '#7fc3a0'], screen: ['#8f8cf0', '#b9b8ff'], green: '#3f9a82', panel: ['#a8e6cb', '#d2f6e0'], beacon: '#ffb59a', star: '#ffffff',
+    sky: ['#1d5570', '#25707d', '#3c918f', '#7dbd9f', '#f2dfa6'], haze: ['#5aa89c', '#478f8f', '#69b6a3'], hazy: '#2f7680', ink: ['#0e3a48', '#134754', '#1a5561', '#246570'], plum: ['#3d3d78', '#4e4c8d', '#645fa8'], blue: ['#2b5c86', '#36709a', '#4a88ae', '#75adc4'],
+    glass: ['#14505a', '#1b616a', '#28777c', '#4a9c96'], roof: ['#2c3c63', '#384a74', '#4a5f8c'], black: ['#0b2f3c', '#103946', '#174652'], lit: ['#f0b765', '#ffdd8a', '#fff7d2', '#9fb487'], screen: ['#8f8cf0', '#b9b8ff'], green: '#3f9a82', panel: ['#a8e6cb', '#d2f6e0'], beacon: '#ffb59a', star: '#ffffff',
   },
   night: {
-    sky: ['#10152f', '#13243f', '#164150', '#1b6160', '#25856d'], haze: ['#1c5558', '#17434c', '#22665f'], hazy: '#12353f', ink: ['#070d18', '#0b1522', '#10202e', '#1a3140'], plum: ['#17183a', '#20224a', '#2c2f5e'], blue: ['#15233f', '#1c2f52', '#284067', '#41608a'],
-    glass: ['#08202b', '#0d2b36', '#143a45', '#2b5f66'], roof: ['#14152f', '#1c1e3f', '#2a2d55'], black: ['#04080f', '#080f18', '#101b26'], lit: ['#86b96c', '#bfe88f', '#eaffc4', '#4f8a6a'], screen: ['#7f78f0', '#aeabff'], green: '#1f6e5c', panel: ['#7fc9ab', '#b4ecd0'], beacon: '#ff9d86', star: '#cfeee4',
+    sky: ['#12143a', '#152449', '#174558', '#1f6b68', '#4fae84'], haze: ['#1c5558', '#17434c', '#22665f'], hazy: '#12353f', ink: ['#070d18', '#0b1522', '#10202e', '#1a3140'], plum: ['#201a4a', '#2c245e', '#3b3176'], blue: ['#15233f', '#1c2f52', '#284067', '#41608a'],
+    glass: ['#08202b', '#0d2b36', '#143a45', '#2b5f66'], roof: ['#14152f', '#1c1e3f', '#2a2d55'], black: ['#04080f', '#080f18', '#101b26'], lit: ['#d99f4c', '#ffcf76', '#fff0ba', '#7b8258'], screen: ['#7f78f0', '#aeabff'], green: '#1f6e5c', panel: ['#7fc9ab', '#b4ecd0'], beacon: '#ff9d86', star: '#cfeee4',
   },
   draw(k) {
     const { W, H, C, light, noise, tone } = k, R = Math.round, q = H / 235, X = (x) => W - (540 - x) * q, Y = (y) => (y - 35) * q, left = X(0);

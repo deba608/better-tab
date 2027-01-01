@@ -1,6 +1,6 @@
 // Reading: your book, the pages you read today, and how far you are.
 // Shared pieces come from js/widget-kit.js. Its look is in widget.css.
-import { esc, clamp, calm, plural, dayOf, lastDays, ymd, addDays, dateOf, live, ico, act, big, cap, bars, nothing, confetti, numberRow, swatches, COLORS } from '../../js/widget-kit.js';
+import { esc, clamp, calm, plural, dayOf, lastDays, ymd, addDays, dateOf, live, ico, act, big, cap, bars, nothing, ripple, numberRow, swatches, COLORS } from '../../js/widget-kit.js';
 
 const ART = [ // a little planet, hills, the sea
   '<circle cx="50" cy="114" r="46" fill="#fff" opacity=".2"/><circle cx="50" cy="114" r="33" fill="#fff" opacity=".16"/><circle cx="69" cy="54" r="7" fill="#ffd978"/><g fill="#fff"><circle cx="31" cy="51" r="1.3"/><circle cx="26" cy="66" r="1"/><circle cx="79" cy="68" r="1.1"/><circle cx="44" cy="46" r=".9"/></g><path d="M50 68V57M50 59.5q-6.5 0-6.5-5.5 6.5 0 6.5 5.5zM50 62q6.5 0 6.5-5.5-6.5 0-6.5 5.5z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -35,7 +35,7 @@ export default {
     }, { every: 0 });
     function add(n) {
       const t = dayOf(d), was = t.p || 0; t.p = Math.max(0, was + n); d.at = clamp(d.at + (t.p - was), 0, d.pages || 9999);
-      if (was < d.goal && t.p >= d.goal) confetti(v.root.querySelector('.dw-n'));
+      if (was < d.goal && t.p >= d.goal) ripple(v.root.querySelector('.dw-n'), [d.color, d.color]);
     }
     function flip() { // the cover opens a little
       if (!calm()) v.root.querySelector('.rd-cover')?.animate([{ transform: 'none' }, { transform: 'perspective(400px) rotateY(-26deg)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });

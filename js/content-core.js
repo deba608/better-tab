@@ -37,7 +37,7 @@ export const STEPS = {
 
 export function cleanContent(v) {
   const list = (Array.isArray(v?.list) ? v.list : []).filter((p) => obj(p) && goodId(p.id) && str(p.title, 200).trim()).slice(0, 3000).map((p, i) => ({
-    id: p.id, title: str(p.title, 200), stage: IDS.includes(p.stage) ? p.stage : 'idea', kind: STEPS[p.kind] ? p.kind : 'video',
+    id: p.id, title: str(p.title, 500), stage: IDS.includes(p.stage) ? p.stage : 'idea', kind: STEPS[p.kind] ? p.kind : 'video',
     on: [...new Set(Array.isArray(p.on) ? p.on : [])].filter((k) => placeOf(k)), day: day(p.day), time: time(p.time), posted: day(p.posted), made: day(p.made) || ymd(),
     hook: str(p.hook, 300), script: str(p.script, 60000), caption: str(p.caption, 10000), tags: str(p.tags, 2000), links: str(p.links, 5000), pic: goodId(p.pic) ? p.pic : '',
     c: COLORS.some(([c]) => c === p.c) ? p.c : TURN[i % TURN.length], // no colour: from before posts had their own
@@ -59,6 +59,8 @@ export const stageTo = (p, stage, today = ymd()) => ({ stage, posted: stage === 
 /** Within a stage: the next one out first, those without a day after them in the order they came; posted ones newest first. */
 export const inStage = (list, stage) => list.map((p, i) => [p, i]).filter(([p]) => p.stage === stage)
   .sort(([a, i], [b, j]) => (stage === 'posted' ? b.posted.localeCompare(a.posted) || j - i : (a.day || '9').localeCompare(b.day || '9') || (a.time || '99').localeCompare(b.time || '99') || i - j)).map(([p]) => p);
+/** Only an idea: its words, and maybe a day. One that already has a caption, steps or the like opens as a post, so nothing is hidden. */
+export const isIdea = (p) => p.stage === 'idea' && !(p.hook || p.caption || p.tags || p.pic || p.time || p.steps?.length);
 /** The week's lanes: what's for a day, however far it is, and what went out. */
 export const LANES = [['idea', 'Ideas'], ['posted', 'Posted']];
 export const laneOf = (p) => (p.stage === 'posted' ? 'posted' : 'idea');
@@ -76,12 +78,11 @@ export function pace({ list, aim }, today, first) {
   for (let d = addDays(today, -7), n = 0; n < 520 && count(d) >= aim; d = addDays(d, -7), n++) run++;
   return { now, run };
 }
-/** What the boxes on top say. weeks: posts in each of the last eight, this one last. lasts: days the ready ones cover at your aim. */
+/** What the boxes on top say. lasts: days the ready ones cover at your aim. */
 export function board(c, today, first) {
   const { now, run } = pace(c, today, first), week = weekOf(today, first), left = week.filter((d) => d >= today).length;
   const ready = c.list.filter((p) => p.stage === 'ready').length, togo = Math.max(0, c.aim - now);
-  const weeks = Array.from({ length: 8 }, (_, i) => pace(c, addDays(today, (i - 7) * 7), first).now);
-  return { now, run, togo, aDay: Math.ceil(togo / left), left, ideas: c.list.filter((p) => p.made >= week[0] && p.made <= week[6]).length, ready, lasts: Math.floor(ready * 7 / c.aim), weeks };
+  return { now, run, togo, aDay: Math.ceil(togo / left), left, ideas: c.list.filter((p) => p.made >= week[0] && p.made <= week[6]).length, ready, lasts: Math.floor(ready * 7 / c.aim) };
 }
 /** Words and how long they take to say, at 150 a minute. */
 export function saying(text) {

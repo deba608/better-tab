@@ -30,7 +30,7 @@ export const COLORS = [['#7a7bb8', 'Lavender'], ['#d0f96c', 'Lime'], ['#a5ecc8',
 // Each theme shows these in its own colours (gradients.css, --p-..), so they have other names there too. What's saved stays the same.
 const NAMES = {
   pink: 'Berry,Pink,Orchid,Peach,Lilac,Magenta,Cream,Coral,Rose,Blush', meadow: 'Fern,Lime,Leaf,Apricot,Sky,Bluebell,Buttercup,Clay,Blossom,Mist', mist: 'Blue,Sun,Mint,Peach,Sky,Periwinkle,Butter,Coral,Pink,Cloud',
-  cafe: 'Navy,Honey,Mint,Oat,Sky,Lilac,Butter,Blush,Pink,Cloud', aurora: 'Teal,Green,Mint,Straw,Sky,Violet,Lime,Apricot,Lilac,Frost', mocha: 'Mocha,Caramel,Pistachio,Apricot,Sage,Latte,Vanilla,Terracotta,Rosewood,Oat',
+  aurora: 'Teal,Green,Mint,Straw,Sky,Violet,Lime,Apricot,Lilac,Frost', mocha: 'Mocha,Caramel,Pistachio,Apricot,Sage,Latte,Vanilla,Terracotta,Rosewood,Oat',
   mono: 'Slate,Olive,Teal,Amber,Steel,Violet,Gold,Rust,Rose,Grey',
 };
 /** The colours to pick from, with the names they have in this theme. */
@@ -121,11 +121,11 @@ export function cleanJournal(v) {
 /** What the planner itself remembers (state.planner): what it shows, and widget data no widget holds. */
 export const CARDS = ['week', 'brain', 'goals', 'habits', 'water', 'pomodoro', 'sleep', 'supps', 'reading', 'journal', 'dayring', 'countdown', 'spending', 'notes', 'scripts', 'meeting', 'forecast', 'worldclock', 'coffee', 'candle', 'breathe', 'year', 'copy', 'capture', 'pet'];
 /** The planner's themes. Their gradients and colours are in gradients.css. */
-export const TINTS = [['lavender', 'Lavender'], ['pink', 'Pink'], ['meadow', 'Meadow'], ['mist', 'Sky'], ['cafe', 'Café'], ['aurora', 'Aurora'], ['mocha', 'Mocha'], ['mono', 'Mono']];
-const WAS = { forest: 'aurora', ocean: 'mist', lagoon: 'mist', plum: 'cafe', dusk: 'cafe', sunset: 'cafe', olive: 'meadow', iris: 'meadow', graphite: 'mocha' }; // names from before
+export const TINTS = [['lavender', 'Lavender'], ['pink', 'Pink'], ['meadow', 'Meadow'], ['mist', 'Sky'], ['aurora', 'Aurora'], ['mocha', 'Mocha'], ['mono', 'Mono']];
+const WAS = { forest: 'aurora', ocean: 'mist', lagoon: 'mist', plum: 'lavender', dusk: 'lavender', sunset: 'lavender', cafe: 'lavender', olive: 'meadow', iris: 'meadow', graphite: 'mocha' }; // names from before
 /** What can be hidden at the top right; search stays. */
 export const TOOLS = ['next', 'timer', 'day', 'pics', 'theme', 'tint'];
-export const PAGES = ['calendar', 'board', 'focus', 'habits', 'health', 'content', 'journal', 'money', 'goals'];
+export const PAGES = ['calendar', 'board', 'focus', 'habits', 'health', 'content', 'journal', 'money', 'goals', 'ai'];
 export const SHARED = ['goals', 'water', 'pomodoro', 'sleep', 'supps', 'reading', 'dayring', 'countdown', 'spending', 'notes', 'year', 'candle', 'breathe', 'calendar', 'habits', 'journal', 'meeting', 'forecast', 'worldclock', 'coffee', 'copy', 'capture', 'pet'];
 /** How big a widget on Today can be: across x down, the first one is how it starts. Today's own two are bigger. */
 const SIZES = { week: ['4x1', '4x2'], brain: ['2x2', '2x1'], ...Object.fromEntries(['goals', 'habits', 'notes', 'scripts', 'spending', 'supps', 'copy', 'pet', 'forecast', 'dayring', 'worldclock'].map((k) => [k, ['1x1', '2x1', '2x2']])), meeting: ['2x1', '1x1'], year: ['2x1', '1x1'] };
@@ -145,7 +145,7 @@ export function cleanPlanner(v) {
     bar: p.bar !== false, pics: p.pics !== false, wide: p.v >= 4 && p.wide === true, apps: p.apps !== false,
     order: p.v >= 3 ? some(p.order, PAGES, []) : [], // an order from before the pages were rearranged is dropped
     // where each widget was put on Today, per layout ("how many across:how wide the day is"): { '6:2': { brain: [2, 3] } }, row and column
-    spots: Object.fromEntries(Object.entries(obj(p.spots) ? p.spots : {}).filter(([k, m]) => /^\d+:\d+$/.test(k) && obj(m)).slice(-12).map(([k, m]) => [k, Object.fromEntries(Object.entries(m).filter(([t, at]) => CARDS.includes(t) && Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n > 0 && n < 100)))])),
+    spots: Object.fromEntries(Object.entries(obj(p.spots) ? p.spots : {}).filter(([k, m]) => /^\d+:\d+(:s)?$/.test(k) && obj(m)).slice(-12).map(([k, m]) => [k, Object.fromEntries(Object.entries(m).filter(([t, at]) => CARDS.includes(t) && Array.isArray(at) && at.length === 2 && at.every((n) => Number.isInteger(n) && n > 0 && n < 100)))])),
     off: some(p.off, ['posts', 'bills', 'counts', 'late'], []),
     use: Object.fromEntries(Object.entries(obj(p.use) ? p.use : {}).filter(([k, id]) => SHARED.includes(k) && typeof id === 'string')),
     kept: Object.fromEntries(Object.entries(obj(p.kept) ? p.kept : {}).filter(([k, w]) => SHARED.includes(k) && obj(w) && obj(w.data)).map(([k, w]) => [k, { id: `kept-${k}`, type: k, data: w.data }])),

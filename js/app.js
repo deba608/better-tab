@@ -27,15 +27,15 @@ import { createTopbarEditor } from './topbar-edit.js';
 import { initPageMenu, createMenu } from './page-menu.js';
 import { startLink, onLink, hasLink, openCalendar } from './calendar-link.js';
 import { LATER_KEY, cleanLater } from './later.js';
-import { createPlanner } from './planner.js';
 import { cleanPlanner, cleanPlan, cleanJournal, SHARED } from './planner-core.js';
 import { PLAN_KEY, JOURNAL_KEY, BOARDS_KEY, CONTENT_KEY, MONEY_KEY, SCRIPTS_KEY } from './plan-store.js';
 import { cleanMoney } from './money-core.js';
 import { cleanContent } from './content-core.js';
 import { cleanBoards, PIC_KEY } from './board-core.js';
-import { wallFacts } from './wall-facts.js';
+import { wallFacts, keptColors } from './wall-facts.js';
 import { frostOf, freeze, thaw } from './still-glass.js';
 import { holdClock, changeClock } from './clock-glide.js';
+import { isFinished, shouldLook, nextOnPrime, nextOnNetflix, nextOnHotstar } from './watch-next.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
 // Built-in apps: tiles like any other, opening an overlay on this page (newtab.html#notes, #todo, #scripts).
@@ -96,11 +96,11 @@ const DEFAULT_SETTINGS = {
 };
 
 // Services that can show a "Keep watching" card. To add one: a content-script
-// adapter (js/watch-<id>.js) plus an entry here.
+// adapter (js/watch-<id>.js) plus an entry here. `next` finds the episode after a finished one.
 const WATCH_SERVICES = [
-  { id: 'prime', name: 'Prime Video', setting: 'continueWatching', color: '#1399ff', match: /primevideo\.com|amazon\.[a-z.]+\/(gp\/video|prime)/i },
-  { id: 'netflix', name: 'Netflix', setting: 'watchNetflix', color: '#e50914', match: /netflix\.com/i },
-  { id: 'hotstar', name: 'JioHotstar', setting: 'watchHotstar', color: '#1f6fe5', match: /hotstar\.com/i },
+  { id: 'prime', name: 'Prime Video', setting: 'continueWatching', color: '#1399ff', match: /primevideo\.com|amazon\.[a-z.]+\/(gp\/video|prime)/i, next: nextOnPrime },
+  { id: 'netflix', name: 'Netflix', setting: 'watchNetflix', color: '#e50914', match: /netflix\.com/i, next: nextOnNetflix },
+  { id: 'hotstar', name: 'JioHotstar', setting: 'watchHotstar', color: '#1f6fe5', match: /hotstar\.com/i, next: (rec) => nextOnHotstar(rec, async () => (await store.get('watch:hotstar-cards'))['watch:hotstar-cards']) },
 ];
 const watchKey = (id) => 'watch:' + id;
 
@@ -158,7 +158,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'typeFirst', 'modesOn', 'plannerOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'minimalUI', 'laterMenu'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'typeFirst', 'modesOn', 'plannerOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'minimalUI', 'laterMenu'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -387,6 +387,7 @@ function save() {
     selfWrite = true;
     await store.set({ state });
     setTimeout(() => (selfWrite = false), 50);
+    keepLook();
   }, 60);
 }
 
@@ -551,18 +552,29 @@ async function toPlanner() {
   comeIn(plannerBtn, { opacity: 0 }, 60, 300);
   setTimeout(() => { if (plannerIsOn() && !turning) widgets.reset(); }, 700); // out of sight: the page's own widgets stop
 }
+/** The planner leaves as one: its bar, page, tools and button all go down together while it fades. */
+const SINK = { duration: 240, easing: 'cubic-bezier(.4, 0, .7, .6)', fill: 'forwards' }; // as the fade of .pl in planner.css
+function sinkPlanner() {
+  const all = reducedMotion() ? [] : [...$('#planner').children, plannerBtn].map((el) => {
+    const [x = '0px', y = '0px'] = getComputedStyle(el).translate.replace('none', '').split(' ').filter(Boolean);
+    return el.animate([{ translate: `${x} ${y}` }, { translate: `${x} calc(${y} + 40px)`, ...(el === plannerBtn && { opacity: 0 }) }], SINK);
+  });
+  return () => all.forEach((a) => a.cancel());
+}
 async function fromPlanner() {
   plannerBtn.style.transform = getComputedStyle(plannerBtn).transform; plannerBtn.style.setProperty('animation', 'none', 'important'); // tied to the page's scrolling, it would fade in jerks
-  const back = fadeOut([plannerBtn]), gone = planner.hide(), glass = stillGlass();
+  const back = sinkPlanner(), gone = planner.hide(), glass = stillGlass();
   await underWay();
   widgets.reset();
   await gone;
+  document.body.classList.add('arriving'); // the page is laid out unseen, its buttons too, until it comes in
   document.body.classList.remove('planner');
   Object.assign(plannerBtn.style, { translate: '', transform: '', animation: '' });
   back();
   fitTopbar(); drawPlannerBtn(); syncTypeFirst();
   updateWidgetBounds();
   freeze(widgetLayer, await soon(glass, 60));
+  document.body.classList.remove('arriving');
   pageIn({ quick: true });
   for (const el of topParts()) comeIn(el, { opacity: 0 }, 0, 300);
   setTimeout(() => { if (!turning && !switching) thaw(widgetLayer); }, 540);
@@ -649,12 +661,15 @@ function glideDockWidth(fromW) {
     updateArrows();
   }, 520);
 }
-/** What's on the page comes in: the app bar from below, the widgets one after another. */
+/** What's on the page comes in: the app bar and Keep watching from below, the widgets one after another. The search bar
+    fades in where it is: its place differs per mode, and travelling to it looked odd. */
 const GLIDE = 'cubic-bezier(.32, .72, 0, 1)';
 function comeIn(el, from, delay = 0, duration = 540) { if (!reducedMotion()) el?.animate([from, {}], { duration, delay, easing: GLIDE, fill: 'backwards' }); }
+const belowPage = () => `0 ${$('.dock-wrap').offsetHeight + innerHeight * 0.05}px`;
 function pageIn({ quick = false } = {}) { // quick: switching modes
   const time = quick ? 360 : 540;
-  comeIn($('.dock-wrap'), { translate: '0 calc(100% + 5vh)' }, 0, time);
+  for (const el of [continueEl, dock]) comeIn(el, { translate: belowPage() }, 0, time);
+  comeIn($('.sr-bar'), { opacity: 0 }, 80, 280);
   const all = [...widgetLayer.querySelectorAll('.widget')], step = quick ? Math.min(18, 140 / all.length) : Math.min(35, 380 / all.length); // a full page takes no longer than a few
   all.forEach((el, i) => comeIn(el, { opacity: 0, translate: '0 34px', scale: '.96' }, (quick ? 0 : 60) + i * step, time));
 }
@@ -664,7 +679,8 @@ async function pageOut() {
   const parts = [$('.dock-wrap'), widgetLayer], off = { duration: OUT, easing: 'cubic-bezier(.45, 0, .75, .6)', fill: 'forwards' };
   if (parts[0].classList.contains('mode-out')) return;
   const moves = reducedMotion() ? [] : [
-    parts[0].animate([{}, { translate: '0 calc(100% + 5vh)' }], off),
+    ...[continueEl, dock].map((el) => el.animate([{}, { translate: belowPage() }], off)),
+    $('.sr-bar').animate([{}, { opacity: 0 }], off),
     widgetLayer.animate([{}, { opacity: 0, translate: '0 24px' }], off),
   ];
   await wait(moves.length ? OUT : 0);
@@ -678,10 +694,11 @@ function warmWallpaper(id) {
   factsOf(wall);
 }
 /** What's known about a wallpaper (js/wall-facts.js), saved ones included. */
+const wallKeyOf = (wall, rec) => (BUILTINS[wall] || !rec ? wall : `${wall}:${rec.bg.size}:${rec.fg?.size}`);
 async function factsOf(wall, rec) {
   try {
     const pic = BUILTINS[wall] || rec || await getWallpaper(wall);
-    return pic?.bg ? await wallFacts(BUILTINS[wall] ? wall : `${wall}:${pic.bg.size}:${pic.fg?.size}`, pic.bg, pic.fg) : null;
+    return pic?.bg ? await wallFacts(wallKeyOf(wall, pic), pic.bg, pic.fg) : null;
   } catch { return null; }
 }
 /** The widgets' glass as a still picture of the wallpaper on screen, for while they move. */
@@ -1792,7 +1809,6 @@ const ICON = {
   date: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v3.5M15.5 3v3.5"/></svg>',
   apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></svg>',
   typing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9.5 19h5"/></svg>',
-  keys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8.5 14h7"/></svg>',
   remember: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7M4.5 4.5v4.2h4.2"/><path d="M12 8.5V12l2.5 1.5"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M10.3 8.9l4.9 3.1-4.9 3.1z" fill="currentColor"/></svg>',
 };
@@ -1815,6 +1831,7 @@ const SETTINGS = [
         render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-grid" id="wallGrid"></div>'; },
         refresh: () => { $('#wallFor').textContent = modesOn() ? `For ${profile().name} mode` : ''; renderWallGrid(); },
       },
+      { type: 'custom', id: 'wallColors', render: () => {}, refresh: (el) => renderWallColors(el) },
       {
         type: 'custom',
         render: (el) => {
@@ -1919,10 +1936,6 @@ const SETTINGS = [
           {
             label: 'Remember last', icon: ICON.remember, hint: 'The service you pick in the search bar is used next time too',
             get: () => state.settings.searchRemember !== false, set: (v) => { state.settings.searchRemember = v; save(); },
-          },
-          {
-            label: 'Keyboard hints', icon: ICON.keys, hint: 'The Enter / Shift + Enter line under the search bar',
-            get: () => state.settings.searchHints !== false, set: (v) => { state.settings.searchHints = v; save(); }, onChange: () => searchUI.refresh(),
           },
         ],
       },
@@ -2328,7 +2341,11 @@ async function importBackup(file) {
   location.reload();
 }
 
+let settingsMade = false;
+/** Built when it's first needed, not on every new tab. */
 function initSettings() {
+  if (settingsMade || !state) return;
+  settingsMade = true;
   settingsUI = buildSettings($('#settingsBody'), SETTINGS, {
     settings: () => state.settings,
     save,
@@ -2359,6 +2376,7 @@ $('#settingsView').addEventListener('click', (e) => { const b = e.target.closest
 function openSettings() {
   if (sdlg.open) { sdlg.classList.add('in'); return; } // also catches it while it's sliding out
   setDrawer(false);
+  initSettings();
   settingsUI.refresh();
   sdlg.show();
   requestAnimationFrame(() => requestAnimationFrame(() => sdlg.classList.add('in')));
@@ -2384,6 +2402,7 @@ initPageMenu([
   null,
   { label: 'Settings', icon: () => $('#settingsBtn svg').outerHTML, run: openSettings },
 ]);
+$('#settingsBtn').addEventListener('pointerenter', () => { if (pageShown) initSettings(); }, { passive: true });
 $('#settingsBtn').addEventListener('click', () => (sdlg.open && sdlg.classList.contains('in') ? closeSettings() : openSettings()));
 $('#settingsClose').addEventListener('click', closeSettings);
 document.addEventListener('pointerdown', (e) => {
@@ -2449,6 +2468,13 @@ const BUILTINS = {
   glen: { name: 'Glen', bg: 'assets/wallpaper-glen.jpg', fg: 'assets/wallpaper-glen-fg.webp', thumb: 'assets/wallpaper-glen-thumb.jpg', clockTop: 13.5, clockFade: 20 },
   mist: { name: 'Mist', bg: 'assets/wallpaper-mist.jpg', fg: 'assets/wallpaper-mist-fg.webp', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 10, clockFade: 20 },
 };
+// The planner's themes as plain wallpapers, each light and dark ('pink-dark'). tint: the glass on the page, as r,g,b.
+// The pictures in assets/colors are the gradients in gradients.css and night.css.
+const WALL_COLORS = [
+  ['lavender', 'Lavender', '53,38,74', '23,19,41'], ['pink', 'Pink', '97,32,60', '37,19,41'], ['meadow', 'Meadow', '26,56,38', '19,35,42'], ['mist', 'Sky', '16,50,86', '19,31,60'],
+  ['aurora', 'Aurora', '14,52,54', '13,31,34'], ['mocha', 'Mocha', '74,38,20', '33,21,15'], ['mono', 'Mono', '62,72,86', '16,22,31'],
+];
+for (const [id, name, light, dark] of WALL_COLORS) for (const [look, tint] of [['light', light], ['dark', dark]]) BUILTINS[`${id}-${look}`] = { name, color: id, look, tint, bg: `assets/colors/${id}-${look}.jpg` };
 const DEFAULT_CLOCK_TOP = 14; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
 
@@ -2499,7 +2525,17 @@ const loadImg = (el, src) => new Promise((resolve) => {
 
 // Text that sits right on the wallpaper (date, clock, "Keep watching") turns dark when the
 // picture behind it is light, so it stays readable on a white or pale wallpaper.
+const setWallLight = ([top, bottom]) => {
+  document.body.classList.toggle('wall-light-top', top);   // date and clock
+  document.body.classList.toggle('wall-light-bottom', bottom); // Keep watching label
+  applyClockColor();
+};
 function readWallBrightness() {
+  // Reading a big picture takes a while, so it's done once for each wallpaper and window size, not on every new tab.
+  const id = 'wallLight', key = `${wallKeyOf(shownWall, currentWallRec)}|${innerWidth}x${innerHeight}`;
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(id)) || {}; } catch { /* read it again */ }
+  if (kept[key]) { setWallLight(kept[key]); return; }
   try {
     const W = 96, H = Math.max(24, Math.round(96 * innerHeight / innerWidth));
     const c = document.createElement('canvas');
@@ -2518,9 +2554,9 @@ function readWallBrightness() {
       for (let i = 0; i < d.length; i += 4) sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
       return sum / (d.length / 4);
     };
-    document.body.classList.toggle('wall-light-top', band(0.05, 0.55) > 0.68);   // date and clock
-    document.body.classList.toggle('wall-light-bottom', band(0.62, 0.86) > 0.68); // Keep watching label
-    applyClockColor();
+    const light = [band(0.05, 0.55) > 0.68, band(0.62, 0.86) > 0.68];
+    setWallLight(light);
+    try { localStorage.setItem(id, JSON.stringify(Object.fromEntries([...Object.entries(kept), [key, light]].slice(-20)))); } catch { /* full: read again next time */ }
   } catch { /* a picture we can't read: keep the usual white text */ }
 }
 // Five colours taken from the wallpaper, for the clock's colour choices.
@@ -2528,7 +2564,7 @@ function readWallBrightness() {
 // other, and lifted to a readable brightness.
 let wallPalette = [];
 function readWallPalette() {
-  wallPalette = shownFacts?.colors || pictureColors(wallBg);
+  wallPalette = shownFacts?.colors || keptColors(wallKeyOf(shownWall, currentWallRec)) || pictureColors(wallBg);
   applyClockColor();
   if (sdlg.open) settingsUI.refresh();
 }
@@ -2601,9 +2637,10 @@ function renderClockColors(el) {
 
 addEventListener('resize', () => { clearTimeout(readWallBrightness.t); readWallBrightness.t = setTimeout(readWallBrightness, 300); });
 
-// Opening a new tab: the clock starts held (hidden, class="time clock-hold" in newtab.html) and
-// rises only once it's in its real place: the wallpaper has loaded (its size sets the clock's spot
-// and size, its brightness the colour) and the fonts are in. Showing it before then made it jump.
+// Opening a new tab: the clock starts held (hidden, class="time clock-hold" in newtab.html) until it's in its
+// real place: the wallpaper has loaded (its size sets the clock's spot and size, its brightness the colour)
+// and the fonts are in. Showing it before then made it jump. It appears with the rest of the page (showPage),
+// or fades in by itself if the wallpaper is slow.
 let clockShown = false;
 function showClockFirst() {
   if (clockShown) return;
@@ -2612,14 +2649,49 @@ function showClockFirst() {
   const fonts = document.fonts?.ready || Promise.resolve();
   Promise.race([fonts, wait(600)]).then(() => {
     applyClockTop();
-    requestAnimationFrame(() => {
-      time.classList.remove('clock-hold');
-      time.style.animation = 'none'; // start the rise from the top now that it's visible
-      void time.offsetWidth;
-      time.style.animation = '';
-    });
+    time.style.animation = 'none'; // the rise is for a newly picked wallpaper
+    time.classList.remove('clock-hold');
+    if (pageShown) comeIn(time, { opacity: 0 }, 0, 280);
+    clockPlaced();
   });
 }
+let clockPlaced, pageShown = false;
+const clockReady = new Promise((r) => { clockPlaced = r; });
+/* A new tab opens under a picture of its wallpaper (#cover, filled in by js/first-look.js before anything else
+   loads). The page is put together unseen behind it, and then the cover fades: everything appears at once, and
+   only that one layer moves, so no glass has to be blurred again while it does. */
+async function showPage() {
+  if (pageShown) return;
+  await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 100); }); // drawn behind it
+  if (pageShown) return;
+  pageShown = true;
+  const cover = $('#cover');
+  if (!cover) return;
+  const gone = () => { cover.remove(); delete window.firstCutout; };
+  if (reducedMotion()) gone(); else cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
+}
+/** What the next new tab covers itself with: kept in localStorage, the one place that can be read before the first paint. */
+function keepLook() {
+  clearTimeout(keepLook.t);
+  keepLook.t = setTimeout(() => requestIdleCallback(() => {
+    try {
+      const id = profile().wallpaper || 'builtin', was = JSON.parse(localStorage.getItem('firstLook')) || {};
+      if (id !== shownWall || !wallBg.naturalWidth) return;
+      const look = { id, src: BUILTINS[id]?.bg || '', fg: BUILTINS[id]?.fg || '', blur: +state.settings.wallBlur || 0, night: !!state.settings.night, planner: plannerIsOn(), pic: was.id === id ? was.pic : smallPicture(wallBg) };
+      const now = JSON.stringify(look);
+      if (now !== JSON.stringify(was)) localStorage.setItem('firstLook', now);
+    } catch { /* storage blocked or full: the next tab starts plain */ }
+  }), 400);
+}
+function smallPicture(img) {
+  const c = document.createElement('canvas');
+  c.width = 480; c.height = Math.round(480 * img.naturalHeight / img.naturalWidth);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+/** Styles of the planner and BetterTab's own apps (data-late in newtab.html): loaded without holding up the page, used from here on. */
+function lateStyles() { for (const l of document.querySelectorAll('link[data-late]')) { l.media = 'all'; delete l.dataset.late; } }
+for (const on of ['pointerdown', 'keydown']) addEventListener(on, lateStyles, { capture: true, once: true }); // before anything can open
 
 // Same entrance as a new tab: the clock rises into its place for this picture.
 function replayClockEntrance() {
@@ -2687,6 +2759,7 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
   wallTurn = new Promise((r) => { next = r; });
   await soon(Promise.all([before, decoded]), 4000);
   if (id !== shownWall) { urls.forEach(URL.revokeObjectURL); next(); return; }
+  document.documentElement.style.setProperty('--wall-tint', pick.tint || ''); // empty: the usual glass
   // A copy of the old picture stays on top while the new one loads underneath, then fades away.
   const ghosts = first ? [] : [wallBg, wallFg].filter((el) => !el.classList.contains('none')).map((el) => {
     const g = el.cloneNode();
@@ -2705,7 +2778,7 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
     fgSrc ? loadImg(wallFg, fgSrc) : Promise.resolve(),
   ]);
   if (id === shownWall) shownFacts = facts;
-  if (!first) await Promise.all([wallBg, ...(fgSrc ? [wallFg] : [])].map((el) => el.decode().catch(() => {}))); // so the blend starts whole
+  await Promise.all([wallBg, ...(fgSrc ? [wallFg] : [])].map((el) => el.decode().catch(() => {}))); // so the blend, or a new tab, starts whole
   wallFg.classList.toggle('none', !fgSrc);
   if (!rise) {
     if (!early) placeOnWall();
@@ -2718,7 +2791,9 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
       onShow?.();
     }
     document.documentElement.classList.toggle('quick-blend', quick);
+    if (first) for (const el of [wallBg, wallFg]) { el.style.transition = 'none'; el.classList.add('ready'); void el.offsetWidth; el.style.transition = ''; } // the cover does the fading
     wallBg.classList.add('ready'); wallFg.classList.add('ready');
+    keepLook();
     ghosts.forEach((g) => g.classList.remove('ready'));
   });
   next();
@@ -2739,6 +2814,17 @@ function useWallpaper(id) {
 }
 
 /* wallpaper settings */
+/** Theme colours as the wallpaper: a dot for each, and Light or Dark. Only in Advanced. */
+let wallLook = null; // Light or Dark as last clicked, for when no colour is on yet
+function renderWallColors(el) {
+  const on = BUILTINS[profile().wallpaper || 'builtin'], look = on?.look || wallLook || 'light';
+  el.innerHTML = `<div class="wc-top"><div class="s-label"><div class="s-title">Theme colours</div><div class="s-hint">${on?.color ? on.name : 'A plain colour as your wallpaper'}</div></div>
+    <div class="s-seg" role="radiogroup" aria-label="Light or dark">${['light', 'dark'].map((l) => `<button type="button" role="radio" data-look="${l}" aria-checked="${l === look}">${l === 'light' ? 'Light' : 'Dark'}</button>`).join('')}</div></div>
+    <div class="cc-row" role="radiogroup" aria-label="Theme colours">${WALL_COLORS.map(([id, name]) => `<button type="button" class="cc-swatch" role="radio" data-color="${id}" aria-checked="${on?.color === id}" aria-label="${name}" title="${name}" style="background: url('assets/colors/${id}-${look}.jpg') center / cover"></button>`).join('')}</div>`;
+  const show = (id) => { if (id) useWallpaper(id); renderWallColors(el); renderWallGrid(); };
+  for (const b of el.querySelectorAll('[data-look]')) b.addEventListener('click', () => { wallLook = b.dataset.look; show(on?.color && `${on.color}-${wallLook}`); el.querySelector(`[data-look="${wallLook}"]`).focus(); });
+  for (const b of el.querySelectorAll('[data-color]')) b.addEventListener('click', () => { show(`${b.dataset.color}-${look}`); el.querySelector(`[data-color="${b.dataset.color}"]`).focus(); });
+}
 let thumbUrls = [];
 async function renderWallGrid() {
   const grid = $('#wallGrid');
@@ -3083,18 +3169,19 @@ async function renderContinue() {
   const got = on.length ? await store.get(on.map((svc) => watchKey(svc.id))) : {};
   const items = on
     .map((svc) => ({ svc, rec: got[watchKey(svc.id)] }))
-    .filter(({ rec }) => {
+    .filter(({ svc, rec }) => {
       if (!rec?.url || !rec.duration) return false;
-      const pct = rec.position / rec.duration;
-      return pct > 0.01 && pct < 0.95
-        && Date.now() - rec.updatedAt < WATCH_MAX_AGE
-        && !(rec.dismissedAt && rec.dismissedAt >= rec.updatedAt);
+      if (Date.now() - rec.updatedAt >= WATCH_MAX_AGE || (rec.dismissedAt && rec.dismissedAt >= rec.updatedAt)) return false;
+      if (!isFinished(rec)) return rec.position / rec.duration > 0.01;
+      if (svc.next && shouldLook(rec)) lookForNext(svc, rec); // shows up by itself once it's found
+      return !!rec.next?.ep;
     })
     .sort((a, b) => b.rec.updatedAt - a.rec.updatedAt)
     .slice(0, MAX_CARDS);
 
   const quiet = switching;
-  await flip(() => [searchEl, continueEl, ...continueRow.children],
+  // Opening a tab or switching modes: everything is just put in its place, nothing glides there.
+  await flip(() => (quiet || !booted ? [] : [searchEl, continueEl, ...continueRow.children]),
     () => {
       continueEl.hidden = !items.length;
       continueRow.replaceChildren(...items.map((it) => watchCard(it.svc, it.rec)));
@@ -3129,6 +3216,22 @@ function placeWidgets(free) {
   save();
 }
 
+// Finished an episode: find the next one and keep it with the record, so it's looked up once.
+const lookingFor = new Set();
+async function lookForNext(svc, rec) {
+  if (lookingFor.has(svc.id)) return;
+  lookingFor.add(svc.id);
+  try {
+    let found;
+    try { found = await svc.next(rec); } catch { found = { ep: null, failed: true }; } // offline, or the page changed
+    if (!found) return;
+    const key = watchKey(svc.id);
+    const now = (await store.get(key))[key];
+    // Something else was watched, dismissed or turned off meanwhile: that wins.
+    if (now && now.updatedAt === rec.updatedAt && !(now.dismissedAt >= now.updatedAt)) await store.set({ [key]: { ...now, next: { at: Date.now(), ...found } } });
+  } finally { lookingFor.delete(svc.id); }
+}
+
 // Would the widgets still fit with Keep watching showing? Measured by showing a stand-in card for
 // a moment (and putting things back) in the same frame, so nothing flashes on screen.
 function roomForWatch() {
@@ -3145,13 +3248,15 @@ function roomForWatch() {
   return widgets.fitsAbove(top - 14); // same 14px gap as getBounds
 }
 
-function watchCard(svc, rec) {
-  const pct = rec.position / rec.duration;
+function watchCard(svc, saved) {
+  const upNext = isFinished(saved) && saved.next?.ep; // finished: the card is for the next episode
+  const rec = upNext ? { ...saved, ...upNext, position: 0 } : saved;
+  const pct = upNext ? 0 : rec.position / rec.duration;
   const card = document.createElement('a');
   card.className = 'watch-card';
   card.dataset.key = svc.id;
   card.href = rec.url;
-  card.title = `Continue ${rec.title}${episodeLabel(rec) ? ' — ' + episodeLabel(rec) : ''}${rec.episodeTitle ? ': ' + rec.episodeTitle : ''}`;
+  card.title = `${upNext ? 'Play' : 'Continue'} ${rec.title}${episodeLabel(rec) ? ' — ' + episodeLabel(rec) : ''}${rec.episodeTitle ? ': ' + rec.episodeTitle : ''}`;
 
   const thumb = document.createElement('div');
   thumb.className = 'wc-thumb';
@@ -3184,7 +3289,7 @@ function watchCard(svc, rec) {
   title.textContent = rec.title;
   const ep = document.createElement('div');
   ep.className = 'wc-ep';
-  ep.textContent = [episodeLabel(rec) || rec.sub, timeLeft(rec.duration - rec.position)].filter(Boolean).join(' · ');
+  ep.textContent = [episodeLabel(rec) || rec.sub, upNext ? 'Next episode' : timeLeft(rec.duration - rec.position)].filter(Boolean).join(' · ');
   const bar = document.createElement('div');
   bar.className = 'wc-bar';
   bar.innerHTML = `<span style="width:${(pct * 100).toFixed(1)}%"></span>`;
@@ -3199,7 +3304,7 @@ function watchCard(svc, rec) {
     e.preventDefault(); e.stopPropagation();
     card.style.pointerEvents = 'none';
     await exit(card);
-    await store.set({ [watchKey(svc.id)]: { ...rec, dismissedAt: Date.now() } });
+    await store.set({ [watchKey(svc.id)]: { ...saved, dismissedAt: Date.now() } });
     renderContinue();
   });
 
@@ -3228,7 +3333,6 @@ const searchUI = createSearch({
     apps: state?.settings?.searchApps !== false,
     newTab: !!state?.settings?.searchNewTab,
     anywhere: state?.settings?.searchAnywhere !== false,
-    hints: state?.settings?.searchHints !== false,
   }),
 });
 {
@@ -3246,7 +3350,7 @@ function applySearchOn() {
   syncTypeFirst();
   const hide = !searchShown(); // per mode
   if (searchEl.hidden === hide) return;
-  flip(() => [searchEl, continueEl], () => { searchEl.hidden = hide; }, { enter: booted });
+  flip(() => (switching || !booted ? [] : [searchEl, continueEl]), () => { searchEl.hidden = hide; });
 }
 
 /* ============================ widgets ============================ */
@@ -3261,17 +3365,13 @@ function updateWidgetBounds() {
 }
 addEventListener('resize', updateWidgetBounds);
 new ResizeObserver(updateWidgetBounds).observe(dockStack);
-// Opening a tab: the widgets are placed once, with everything around them ready, then fade in.
+// Opening a tab: the widgets are placed once, with everything around them ready (showPage shows them).
 let widgetsShown = false;
 function showWidgetsFirst() {
   if (widgetsShown) return;
   widgetsShown = true;
   updateWidgetBounds(); // measures the bar and Keep watching, then lays the widgets out
-  requestAnimationFrame(() => {
-    widgetLayer.classList.add('w-enter');
-    widgetLayer.classList.remove('w-hold');
-    setTimeout(() => widgetLayer.classList.remove('w-enter'), 600);
-  });
+  widgetLayer.classList.remove('w-hold');
 }
 const widgets = createWidgetLayer({
   layer: widgetLayer,
@@ -3310,7 +3410,19 @@ const widgets = createWidgetLayer({
 
 /** Every widget of a type, in any mode: [{ w, label }]. */
 const copiesOf = (type) => state.profiles.flatMap((p) => (p.widgets || []).filter((w) => w.type === type).map((w, i) => ({ w, label: i ? `${p.name} ${i + 1}` : p.name })));
-const planner = createPlanner($('#planner'), {
+// The planner is a big part of BetterTab, so it's loaded when it's first wanted, not on every new tab.
+let plannerMade = null, plannerComing = null;
+const getPlanner = () => (plannerComing ??= import('./planner.js').then(({ createPlanner }) => (plannerMade = createPlanner($('#planner'), PLANNER_ENV))).catch((e) => { plannerComing = null; throw e; }));
+const planner = {
+  load: async () => (await getPlanner()).load(),
+  show: async () => { lateStyles(); await (await getPlanner()).show(); },
+  go: async (page) => (await getPlanner()).go(page),
+  hide: async () => plannerMade?.hide(),
+  come: () => plannerMade?.come(),
+  sync: () => plannerMade?.sync(),
+  apps: () => plannerMade?.apps(),
+};
+const PLANNER_ENV = {
   st: () => state.planner,
   save,
   settings: () => state.settings,
@@ -3334,7 +3446,13 @@ const planner = createPlanner($('#planner'), {
   },
   tiles: () => barApps().map((a) => tileFor(a)),
   appMenu: openAppMenu,
-});
+};
+// Going for a mode or the planner: what the switch needs is made ready on the way there.
+const once = { once: true };
+for (const on of ['pointerenter', 'focusin']) {
+  $('#profiles').addEventListener(on, async () => { for (const p of state?.profiles || []) await stillGlass(p.wallpaper || 'builtin'); }, once);
+  plannerBtn.addEventListener(on, () => { lateStyles(); planner.load().catch(() => {}); stillGlass(); }, once);
+}
 
 /* ============================ boot ============================ */
 
@@ -3471,34 +3589,36 @@ async function boot() {
   document.body.dataset.mode = state.activeProfile;
   applyTypeStyle();
   initTabsPanel({ newTab: () => !!state.settings.appsNewTab });
-  initSettings();
+  syncAdvanced();
   applyWallpaper();
   applyNight();
   applyWidgetsShown();
   applySearchOn(); searchUI.refresh();
   tick();
-  if (plannerIsOn()) { document.body.classList.add('planner'); }
+  if (plannerIsOn()) document.body.classList.add('planner', 'planner-wait'); // its button waits until the page it lies on is drawn: only then its place and colour are known
   renderProfiles();
-  if (plannerIsOn()) planner.show().then(() => planner.come());
+  if (plannerIsOn()) planner.show().finally(() => { document.body.classList.remove('planner-wait'); placePlannerBtn(); }).then(() => { planner.come(); comeIn(plannerBtn, { opacity: 0 }, 60, 300); });
   await renderDock();
   // The widgets' area ends above the bar and Keep watching: lay them out once those are drawn.
   await renderContinue().catch(() => {});
   showWidgetsFirst();
+  await soon(clockReady, 800); // a slow wallpaper doesn't hold up the rest
+  showPage();
   refreshWeather();
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
+  setTimeout(showPage, 1500);
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   setTimeout(() => showUpdate(), 1500); // after the page has settled
   setTimeout(() => sayUpdated(), 900);
 
   setTimeout(() => { booted = true; document.body.classList.add('settled'); }, 600);
-  setTimeout(() => planner.load().catch(() => {}), 1200); // so it opens at once
-  // Every mode's wallpaper is known before it's switched to.
-  setTimeout(() => requestIdleCallback(async () => { for (const p of state.profiles) { await factsOf(p.wallpaper || 'builtin'); await stillGlass(p.wallpaper || 'builtin'); } }), 2000);
+  setTimeout(() => requestIdleCallback(lateStyles), 1200);
   // Notes, To-do and Scripts open from their tile, search or a folder via #notes, #todo and #scripts.
   const appFromHash = () => {
     const id = location.hash.slice(1);
     if (!Object.hasOwn(BUILTIN_APPS, id)) return;
+    lateStyles();
     history.replaceState(null, '', location.pathname + location.search);
     BUILTIN_APPS[id].open();
   };
@@ -3506,7 +3626,7 @@ async function boot() {
   appFromHash();
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
-    if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();
+    if (Object.keys(changes).some((k) => k.startsWith('watch:') && !/-(art|cards)$/.test(k))) renderContinue();
     if (changes['wg:on']) { // a widget was downloaded or deleted in another tab
       const here = () => Object.keys(WIDGET_TYPES).filter(isHere).join(), before = here();
       await loadWidgets();

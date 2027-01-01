@@ -53,8 +53,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       <span class="sr-glass-icon">${ICON.search}</span><button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>
       <input type="text" class="sr-input" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search apps and the web">
       <span class="sr-go" aria-hidden="true">${ICON.arrow}</span>
-    </div>
-    <div class="sr-hint"><div class="sr-hint-inner"></div></div>`;
+    </div>`;
   const bar = root.querySelector('.sr-bar');
   const input = root.querySelector('.sr-input');
   const engineBtn = root.querySelector('.sr-engine');
@@ -62,7 +61,6 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   const menu = root.querySelector('.sr-menu');
   const results = root.querySelector('.sr-results');
   const appsBox = results.querySelector('.sr-apps');
-  const hint = root.querySelector('.sr-hint-inner');
   let matches = [];
   let sel = 0;            // index in matches; matches.length = the "search" option
   let lastKey = '';
@@ -76,31 +74,27 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
 
-  /* ---------- open / close with a liquid squish ---------- */
-  // The placeholder changes while the bar morphs, so it's hidden until the shape settles.
+  /* ---------- open / close ---------- */
+  // The placeholder changes as the bar opens: it's hidden for a moment, then the new one fades in.
   let phTimer;
   function hidePlaceholder() {
     root.classList.add('ph-wait');
     clearTimeout(phTimer);
-    phTimer = setTimeout(() => root.classList.remove('ph-wait'), 380);
+    phTimer = setTimeout(() => root.classList.remove('ph-wait'), 120);
   }
   function open() {
     if (root.classList.contains('open')) return;
     hidePlaceholder();
     root.classList.add('open');
-    bar.classList.remove('squish');
-    void bar.offsetWidth;
-    bar.classList.add('squish');
     paintEngine();
   }
   function close(force = false) {
     if (!force && input.value.trim()) return;
     hidePlaceholder();
-    root.classList.remove('open', 'menu-open', 'has-results');
+    root.classList.remove('open', 'menu-open', 'has-results', 'has-text');
     if (force) input.value = '';
     matches = [];
     paintEngine();
-    renderHint();
   }
 
   /* ---------- engine menu ---------- */
@@ -143,6 +137,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       .map((x) => x.a) : [];
     if (key !== lastKey) sel = 0;
     lastKey = key;
+    root.classList.toggle('has-text', !!q); // shows the arrow
     root.classList.toggle('has-results', matches.length > 0);
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
@@ -167,19 +162,6 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       return b;
     });
     appsBox.replaceChildren(...next);
-    renderHint();
-  }
-
-  function renderHint() {
-    const q = input.value.trim();
-    const e = engine();
-    if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }
-    root.classList.add('has-hint');
-    const app = matches[sel];
-    hint.innerHTML = app
-      ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
-      : `Press <kbd>Enter</kbd> to search ${e.name}`;
-    if (app) hint.querySelector('b').textContent = app.name;
   }
 
   /* ---------- go ---------- */

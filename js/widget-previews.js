@@ -85,7 +85,7 @@ export const SAMPLES = {
   year: () => ({ sample: { day: `${new Date().getFullYear()}-05-20` } }),
   spending: () => ({ data: { limit: 600 }, sample: [['Tea', 20], ['Bus', 85], ['Lunch', 180]].map(([n, v], i) => ({ id: `s${i}`, day: ymd(), n, v })) }),
   supps: () => {
-    const list = [['Vitamin D', '#ff9a3d', 'softgel', '08:00', 24], ['Vitamin C', '#f2b705', 'gummy', '08:00', 31], ['Omega-3', '#1fa9d6', 'drops', '13:00', 40], ['Zinc', '#7d8b99', 'tablet', '13:00', 5], ['Protein', '#22a873', 'powder', '18:00', 18], ['Magnesium', '#6f63e8', 'capsule', '21:30', 9]].map(([name, color, shape, time, left], i) => ({ id: `s${i}`, name, color, shape, time, left }));
+    const list = [['Vitamin D', '#ff9f1c', 'softgel', '08:00', 24], ['Vitamin C', '#ffc727', 'gummy', '08:00', 31], ['Omega-3', '#19c2dc', 'drops', '13:00', 40], ['Zinc', '#ff4d5e', 'tablet', '13:00', 5], ['Protein', '#8ed12f', 'powder', '18:00', 18], ['Magnesium', '#7a5cff', 'capsule', '21:30', 9]].map(([name, color, shape, time, left], i) => ({ id: `s${i}`, name, color, shape, time, left }));
     const day = (i) => Object.fromEntries(list.filter((_, j) => (i === 0 ? j < 2 : i < 5 || (i + j) % 4)).map((s) => [s.id, i === 0 ? '08:04' : s.time]));
     return { data: { list, days: Object.fromEntries([...Array(9)].map((_, i) => [addDays(ymd(), -i), { t: day(i) }])) } };
   },

@@ -3,14 +3,13 @@
 // Everything is drawn with code in big pixels, a few times a second, on one small canvas. There are no image files.
 import meadow from './scene-meadow.js';
 import sky from './scene-sky.js';
-import roses from './scene-roses.js';
+import blossom from './scene-blossom.js';
 import nook from './scene-nook.js';
-import room from './scene-room.js';
-import cafe from './scene-cafe.js';
+import lake from './scene-lake.js';
 import city from './scene-city.js';
 
 /** theme id -> its picture */
-const SCENES = { meadow, mist: sky, pink: roses, mocha: nook, lavender: room, cafe, aurora: city }; // mist is called Sky on the page
+const SCENES = { meadow, mist: sky, pink: blossom, mocha: nook, lavender: lake, aurora: city }; // mist is called Sky on the page
 
 const FPS = 12;
 export const hasScene = (tint) => Object.hasOwn(SCENES, tint);
@@ -188,8 +187,6 @@ function build(scene, W, H, light) {
       }
       layers.push({ puffs: out, speed, span, born });
     },
-    /** A few far birds that cross now and then: every `every` seconds. */
-    birds(c, { every = 38, n = 5, y = H * 0.3, from = 0, seed = 2 } = {}) { const r = dice(seed); layers.push({ birds: Array.from({ length: n }, (_, i) => ({ x: -i * 7 - r() * 4, y: y + (i % 2 ? i * 2.2 : -i * 1.6), p: r() * 6.28 })), c, every, from }); },
     /** A shooting star, every `every` seconds. */
     meteor(c, { every = 24, from = 0 } = {}) { layers.push({ meteor: c, every, from }); },
     /** Something with leaves. `shape(v)` is half its width (0 to 1) at v, 0 at the top and 1 at the foot.
@@ -220,7 +217,7 @@ function build(scene, W, H, light) {
     vines(list) { layers.push({ vines: list.map((v, i) => ({ p: i * 1.9, thick: 1, ...v })) }); },
     /** Petals or leaves that come down on the wind, inside `box` [x0, y0, x1, y1]. */
     falling(colours, { n = 12, box = [0, 0, W, H], seed = 4, speed = 7, big = 1 } = {}) { const r = dice(seed); layers.push({ falling: Array.from({ length: n }, () => ({ x: r(), y: r(), v: 0.7 + r() * 0.7, p: r() * 6.28, c: colours[Math.floor(r() * colours.length)], b: r() < 0.5 ? big : 1 })), box, speed }); },
-    /** Anything else that moves: draw(t, dot, mix) runs for every frame. mix(x, y, colour, share) lets what's behind show through. */
+    /** Anything else that moves: draw(t, dot, mix, buf) runs for every frame. mix(x, y, colour, share) lets what's behind show through; buf is the picture so far, row by row. */
     live(draw) { layers.push({ live: draw }); },
     /** Leaves painted over any area: inside(x, y) says where (above 0; near 0 is the edge), tone(x, y) how light (0 to 1). They all stir, the edge the most. */
     foliage({ inside, tone, tones, leaf = 4, bend = 2, seed = 1, box = [0, 0, W, H], shade = true }) {
@@ -263,7 +260,7 @@ function paint(pic, buf, t) {
         x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return;
         const at = y * W + x, a = buf[at], k = Math.round(share * 256), j = 256 - k;
         buf[at] = (0xff000000 | ((a & 0xff00ff) * j + (c & 0xff00ff) * k >>> 8) & 0xff00ff | ((a & 0xff00) * j + (c & 0xff00) * k >>> 8) & 0xff00) >>> 0;
-      });
+      }, buf);
       return;
     }
     if (l.swaying) {
@@ -300,11 +297,6 @@ function paint(pic, buf, t) {
         x = Math.round(x + Math.sin(t * 0.7 + f.p) * (0.5 + g)); const y = Math.round(f.y + Math.cos(t * 0.8 + f.p * 1.6) * (0.4 + g * 0.6)), s = PUFFS[Math.min(size, 22)][f.k];
         for (let i = 0; i < s.length; i += 3) { const yy = y + s[i], from = Math.max(0, x + s[i + 1]), to = Math.min(W - 1, x + s[i + 2]); if (yy >= 0 && yy < H && to >= from) buf.fill(f.c, yy * W + from, yy * W + to + 1); }
       }
-      return;
-    }
-    if (l.birds) {
-      const dot = (x, y) => { if (x >= l.from && x < W && y >= 0 && y < H) buf[y * W + x] = l.c; }, far = l.from + ((t + l.every * 0.8) % l.every) * 17;
-      for (const b of l.birds) { const x = Math.round(far + b.x), y = Math.round(b.y + Math.sin(t * 0.8 + b.p) * 2), up = Math.round(Math.sin(t * 7 + b.p) * 1.2); dot(x, y); dot(x - 1, y - (up > 0 ? 1 : 0)); dot(x + 1, y - (up > 0 ? 1 : 0)); dot(x - 2, y - up); dot(x + 2, y - up); }
       return;
     }
     if (l.meteor) {

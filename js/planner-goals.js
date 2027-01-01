@@ -1,6 +1,6 @@
 // The planner's Goals page: the year's goals as cards with their steps and pace, what matters right now, and days to look forward to.
 // The year's goals are in js/plan-store.js (`plan`), "Right now" is the Goals widget's list and "Coming up" the Countdown widget's. Look: pages.css.
-import { esc, ymd, dateOf, uid, plural, clamp, calm, confetti, daysTo, I } from './widget-kit.js';
+import { esc, ymd, dateOf, uid, plural, clamp, calm, ripple, daysTo, I } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { openCalendar, CHEVRON } from './todo-pop.js';
 import { plan } from './plan-store.js';
@@ -149,7 +149,7 @@ export function createGoals(P, env) {
     plan.change((d) => { d.year = d.year.filter((x) => x.id !== id); });
     P.toast('Goal deleted', () => plan.change((d) => { if (!d.year.some((x) => x.id === id)) d.year.splice(i, 0, structuredClone(g)); }));
   }
-  const cheer = (id, was) => { const g = get(id), el = P.main().querySelector(`.go-card[data-k="${id}"] .go-foot`); if (el && was < 1 && goalPart(g) >= 1) confetti(el); return false; };
+  const cheer = (id, was) => { const g = get(id), el = P.main().querySelector(`.go-card[data-k="${id}"] .go-foot`); if (el && was < 1 && goalPart(g) >= 1) ripple(el); return false; };
   const n = (id) => now().list.find((x) => x.id === id);
   return {
     /** A right click on a goal, one for now, or a day to come. */
@@ -172,7 +172,7 @@ export function createGoals(P, env) {
       gidea: (b) => { const g = readGoal(b.dataset.v, year); return add({ t: g.t, of: g.of }); },
       gset: (b) => { const { id } = b.dataset, was = goalPart(get(id)), to = +b.dataset.n; edit(id, (g) => { g.n = clamp(to, 0, g.of); }); return cheer(id, was); },
       gstep: (b) => { const { id, s } = b.dataset, was = goalPart(get(id)), ok = b.getAttribute('aria-checked') !== 'true'; edit(id, (g) => { const x = g.steps?.find((y) => y.id === s); if (x) x.ok = ok; if (g.of === 1) g.n = g.steps.every((y) => y.ok) ? 1 : 0; }); return cheer(id, was); },
-      ntick: (b) => { const x = n(b.dataset.id); x.ok = !x.ok; env.save(); if (x.ok && now().list.every((y) => y.ok)) confetti(b); },
+      ntick: (b) => { const x = n(b.dataset.id); x.ok = !x.ok; env.save(); if (x.ok && now().list.every((y) => y.ok)) ripple(b); },
       nset: (t, f) => { if (t) n(f.dataset.id).t = t; else now().list = now().list.filter((x) => x.id !== f.dataset.id); env.save(); },
       ndel: (b) => { const d = now(), i = d.list.findIndex((x) => x.id === b.dataset.id), x = d.list[i]; d.list.splice(i, 1); env.save(); P.toast('Goal deleted', () => { now().list.splice(i, 0, x); env.save(); P.draw(); }); },
       nadd: (t) => { now().list.push({ id: uid(), t: t[0].toUpperCase() + t.slice(1), ok: false }); env.save(); },

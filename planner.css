@@ -17,7 +17,7 @@ body.planner.pl-light .pl-scrim { --act: rgb(var(--t-ink)); --act-on: #fff; --po
 .pl { --ease-out: cubic-bezier(.32, .72, 0, 1); --u: max(1.5px, calc(var(--wu) * .022)); --mut: rgba(var(--ink-rgb),.72); --soft: rgba(var(--ink-rgb),.07); --hover: rgba(var(--ink-rgb),.13); --line: rgba(var(--ink-rgb),.09); --rim: inset 0 0 0 1px rgba(var(--ink-rgb),.07); position: fixed; inset: 0; z-index: 4; overflow: hidden; color: var(--sol); font: 500 14px/1.35 Urbanist, Inter, system-ui, sans-serif; user-select: none; }
 .pl[hidden] { display: none; }
 /* All of it fades in and out as one piece (.here); it's drawn before that (.in). */
-.pl { opacity: 0; transition: opacity .16s ease-out; }
+.pl { opacity: 0; transition: opacity .24s cubic-bezier(.4, 0, .7, .6); }
 .pl.here { opacity: 1; transition: opacity .3s ease-out; }
 .pl:not(.here) { pointer-events: none; }
 .pl *, .pl *::before, .pl *::after { box-sizing: border-box; }
@@ -36,6 +36,7 @@ body.planner.pl-light .pl-scrim { --act: rgb(var(--t-ink)); --act-on: #fff; --po
 .pl-rail { position: relative; flex: 0 1 auto; min-height: 44px; padding: 4px; border-radius: 22px; overflow: hidden auto; scrollbar-width: none; }
 .pl-thumb { position: absolute; left: 4px; right: 4px; top: 0; border-radius: 18px; background: var(--act); }
 .pl.here .pl-thumb { transition: translate .42s var(--ease-out); }
+.pl-word { display: block; padding: 9px 13px 8px; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.035em; color: var(--sol); } /* says which mode you're in */
 @keyframes pl-item { from { opacity: 0; translate: -14px 0; } }
 .pl.in .pl-pages button { animation: pl-item .42s var(--ease-out) backwards; }
 .pl-pages { display: flex; flex-direction: column; gap: 2px; }
@@ -229,7 +230,9 @@ body.planner.pl-light .pl-scrim { --act: rgb(var(--t-ink)); --act-on: #fff; --po
 .pl-theme b { font-weight: 650; font-size: 13.5px; }
 @media (max-width: 1240px) { .pl-theme b { display: none; } .pl-theme span { padding: 0 9px; } }
 .pl .pl-tool.round { justify-content: center; width: 44px; padding: 0; }
-.pl-tool svg { flex: none; width: 18px; height: 18px; }
+.pl-tool svg { flex: none; width: 18px; height: 18px; transition: opacity .24s; }
+.pl .pl-tool:disabled { cursor: default; pointer-events: none; }
+.pl-tool:disabled svg { opacity: .35; }
 .pl-tool .num { font-weight: 600; font-variant-numeric: tabular-nums; }
 .pl .pl-next { flex: 0 1 auto; min-width: 0; }
 .pl-next i { flex: none; width: 3px; height: 17px; border-radius: 2px; background: var(--c); }
@@ -254,6 +257,7 @@ body.planner.pl-light .pl-scrim { --act: rgb(var(--t-ink)); --act-on: #fff; --po
 .pl-tool:nth-child(4) { animation-delay: 150ms !important; }
 .pl-tool:nth-child(5) { animation-delay: 200ms !important; }
 @keyframes pl-tool { from { opacity: 0; translate: 0 -16px; } }
+@media (prefers-reduced-motion: no-preference) { .pl.here.in .pl-tools { transition: right .3s var(--ease-out), top .3s var(--ease-out); } } /* they sit further in over a moving picture */
 
 /* search */
 .pl-scrim.pl-find { place-items: start center; align-content: start; padding-top: 11vh; background: color-mix(in srgb, var(--t-night) 42%, transparent); }
@@ -327,6 +331,7 @@ body.planner .topbar { pointer-events: none; }
 #plannerBtn { flex: none; margin-left: 10px; pointer-events: auto; transition-property: opacity, background-color, color; }
 body.tb-edit #plannerBtn { opacity: .3 !important; }
 #plannerBtn[hidden] { display: none; }
+body.planner-wait #plannerBtn { visibility: hidden; }
 #profiles[hidden] + #plannerBtn { margin-left: 0; }
 body.planner #plannerBtn { background: var(--sol); color: var(--inv); }
 body.planner .topbar > #plannerBtn { opacity: 1; transition: background-color .2s, color .2s; }
@@ -334,6 +339,7 @@ body.planner .topbar > #plannerBtn { opacity: 1; transition: background-color .2
 @media (max-width: 1099px) { .pl .pl-next { display: none; } }
 @media (max-width: 899px) { /* the bar is narrow: the names go below the icons, the apps one below the other */
   .pl .pl-pages button { flex-direction: column; justify-content: center; gap: 3px; height: clamp(42px, 6vh, 50px); padding: 0; font-size: 11px; }
+  .pl-word { padding: 8px 0 6px; font-size: 15px; text-align: center; }
   .pl-apps { --sp: 11px; --tile: min(66px, var(--bar) - 2 * var(--sp)); }
   .pl-apps > div { grid-template-columns: var(--tile); }
 }
@@ -349,7 +355,7 @@ body.planner .topbar > #plannerBtn { opacity: 1; transition: background-color .2
 /* ---------- settings ---------- */
 .pl.nodays .pl-days { display: none; }
 .pl.noapps .pl-apps { display: none; }
-.pl-pages button:nth-child(9) { animation-delay: 310ms !important; } .pl-pages button:nth-child(10) { animation-delay: 340ms !important; } .pl-pages button:nth-child(11) { animation-delay: 370ms !important; }
+.pl-pages button:nth-child(9) { animation-delay: 310ms !important; } .pl-pages button:nth-child(10) { animation-delay: 340ms !important; } .pl-pages button:nth-child(11) { animation-delay: 370ms !important; } .pl-pages button:nth-child(12) { animation-delay: 400ms !important; }
 .pl-look .pl-scroll .pl-h { margin-top: calc(var(--u) * 8); }
 .pl-set small { display: block; margin-top: 1px; color: var(--mut); font-size: 12.5px; }
 .pl-two { display: flex; gap: 6px; }
@@ -518,9 +524,10 @@ body.planner .td-pop-foot button { border-radius: 99px; background: rgba(var(--i
 .fo-grow .fo-hero.full :is(.fo-task, .fo-dial, .fo-keys, .fo-sounds) { animation: pl-rise .6s .16s var(--ease-out) backwards; }
 /* Another look (draw in js/planner.js): the page fades into it while its pieces glide to their new places. */
 .pv::view-transition { pointer-events: none; }
+.pv::view-transition-group(*.round) { clip-path: inset(0 round 99px); } /* pictures of blurred glass are square: only the button's own shape shows */
 .pv::view-transition-group(*) { z-index: 1; animation-duration: .62s; animation-timing-function: cubic-bezier(.4, 0, .1, 1); }
 .pv::view-transition-old(*), .pv::view-transition-new(*) { animation-duration: .5s; animation-timing-function: ease; }
-.pv::view-transition-group(root), .pv::view-transition-group(pv-scene) { z-index: 0; } .pv::view-transition-group(pv-hello), .pv::view-transition-group(pv-date), .pv::view-transition-group(pv-ask) { z-index: 2; } /* a picture that appears comes in under the words and buttons */
+.pv::view-transition-group(root), .pv::view-transition-group(pv-scene) { z-index: 0; } .pv::view-transition-group(pv-hello), .pv::view-transition-group(pv-date), .pv::view-transition-group(pv-ask), .pv::view-transition-group(pv-edit) { z-index: 2; } /* a picture that appears comes in under the words and buttons */
 .pv::view-transition-old(root), .pv::view-transition-new(root) { mix-blend-mode: normal; } .pv::view-transition-old(pv-scene), .pv::view-transition-new(pv-scene) { mix-blend-mode: normal; }
 .pv::view-transition-old(root), .pv::view-transition-old(pv-scene):not(:only-child) { animation: none; } .pv::view-transition-new(root), .pv::view-transition-new(pv-scene):not(:only-child) { animation: pv-over .6s ease both; } /* the new page comes in over the old one, so it never gets darker or brighter on the way */
 .pv::view-transition-old(pv-hello), .pv::view-transition-new(pv-hello) { width: auto; } /* its line is wider on a picture, the words are not */

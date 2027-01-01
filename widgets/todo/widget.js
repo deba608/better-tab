@@ -163,9 +163,11 @@ export default {
       const p = plus.getBoundingClientRect(), mid = p.top + p.height / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop;
       for (const el of [...list.children, form]) el.classList.toggle('by-plus', el.offsetHeight > 0 && el.offsetTop < mid + 16 && el.offsetTop + el.offsetHeight > mid - 16);
     }
-    // The fade shrinks away over the last stretch, so the last task is never dimmed.
+    // A short fade, only over the task cut off at the edge: it never reaches the words of the one above, and it's gone at the end.
     function edges() {
-      scroller.style.setProperty('--below', `${Math.min(56, Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop))}px`);
+      const edge = scroller.scrollTop + scroller.clientHeight, cut = [...list.children].find((el) => el.offsetTop + el.offsetHeight > edge);
+      const fade = Math.min(20, scroller.scrollHeight - edge, cut ? edge - cut.offsetTop + 6 : 20);
+      scroller.style.setProperty('--below', `${Math.max(0, fade)}px`);
       besidePlus();
     }
     scroller.addEventListener('scroll', edges, { passive: true });

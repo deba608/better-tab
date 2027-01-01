@@ -26,7 +26,7 @@ test('content: the boxes on top', () => {
   const p = (stage, v) => ({ stage, day: '', time: '', posted: '', made: '2026-11-01', ...v });
   const c = { aim: 15, ideas: 5, stock: 3, list: [p('posted', { posted: '2027-01-04' }), p('posted', { posted: '2027-01-05' }), p('posted', { posted: '2026-12-29' }), p('ready', { day: '2027-01-07', time: '18:00' }), p('ready', { day: '2027-01-07', time: '09:00', made: '2027-01-06' }), p('make', { day: '2027-01-02' }), p('ready', {})] };
   const g = board(c, '2027-01-06', 1);
-  assert.deepEqual([g.now, g.togo, g.left, g.aDay, g.ideas, g.ready, g.lasts, g.weeks], [2, 13, 5, 3, 1, 3, 1, [0, 0, 0, 0, 0, 0, 1, 2]]);
+  assert.deepEqual([g.now, g.togo, g.left, g.aDay, g.ideas, g.ready, g.lasts], [2, 13, 5, 3, 1, 3, 1]);
   assert.equal(cleanContent({ aim: 15, ideas: 99 }).aim, 15); assert.equal(cleanContent({ aim: 15, ideas: 99 }).ideas, 5);
 });
 test('content: every post has its own colour and keeps it', () => {

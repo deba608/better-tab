@@ -37,7 +37,7 @@ export function morph(a, b) {
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   const x = [...a.childNodes], y = [...b.childNodes];
   y.forEach((n, i) => (x[i] ? morph(x[i], n) : a.append(n)));
-  x.slice(y.length).forEach((n) => n.remove());
+  x.slice(y.length).forEach((n) => { if (n.className !== 'dw-ripple') n.remove(); }); // ripple() takes itself away
 }
 
 /**
@@ -141,22 +141,39 @@ export function gloss(color, kind = 'ball') {
   return `url(#${id})`;
 }
 
-/** Bits of paper from an element, for finishing something. */
-export function confetti(from, colors = document.body.classList.contains('planner') ? ['lime', 'mint', 'sky', 'coral', 'yellow'].map((c) => `var(--p-${c})`) : ['#ffcf3f', '#3fb68b', '#4a8dff', '#ff7a59', '#ffffff']) {
-  if (!from || calm()) return;
-  const r = from.getBoundingClientRect();
-  range(26, (i) => {
-    const el = document.createElement('i');
-    el.className = 'dw-paper';
-    el.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${colors[i % colors.length]};border-radius:${i % 3 ? 2 : 9}px`;
-    document.body.append(el);
-    const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 90, x = Math.cos(a) * v, y = Math.sin(a) * v;
-    el.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 },
-      { transform: `translate(${x}px, ${y - 40}px) rotate(${Math.random() * 360}deg)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.4,0,1,1)' },
-      { transform: `translate(${x * 1.25}px, ${y + 110}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }],
-    { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.1,.7,.3,1)' }).finished.finally(() => el.remove());
+/* What a finished thing can be part of: the smallest one around it is where ripple() plays. */
+const CARDS = '.widget, .pc, .pg-tile, .ct-box, .he-card, .go-card, .mn-goal, .pg-card';
+
+/**
+ * Finishing something: rings spread from it through its own widget or card, never outside, and what's ticked in there
+ * hops one after the other. colors: one ring each, three at most. Without them the card picks (.dw-ripple in widgets/shared.css).
+ */
+export function ripple(from, colors = []) {
+  let card = from?.closest(CARDS);
+  if (!card || calm()) return;
+  const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const own = card.matches('.widget') && getComputedStyle(from).getPropertyValue('--a');
+  const rings = colors.length ? colors.slice(0, 3) : [own, own];
+  requestAnimationFrame(() => { // once the change is drawn, which can replace the card
+    if (!card.isConnected) card = document.elementFromPoint(x, y)?.closest(CARDS);
+    if (!card) return;
+    const c = card.getBoundingClientRect(), far = Math.hypot(Math.max(x - c.left, c.right - x), Math.max(y - c.top, c.bottom - y));
+    const el = document.createElement('div');
+    el.className = 'dw-ripple';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = `--x:${x - c.left}px;--y:${y - c.top}px;--d:${far * 2.4}px`;
+    el.innerHTML = rings.map((k) => `<u${k ? ` style="--ring:${esc(k)}"` : ''}></u>`).join('');
+    card.querySelector(':scope > .dw-ripple')?.remove();
+    card.append(el);
+    Promise.allSettled([...el.children].map((u, i) => u.animate([{ scale: 0.06, opacity: 0 }, { opacity: 1, offset: 0.25 }, { scale: 1, opacity: 0 }],
+      { duration: 1400, delay: i * 200, easing: 'cubic-bezier(.3, .5, .5, 1)', fill: 'both' }).finished)).then(() => el.remove());
+    const done = [...card.querySelectorAll('[role="checkbox"][aria-checked="true"], [aria-pressed="true"]')].map((b) => b.querySelector('i, em, svg') || b);
+    (done.length ? done.slice(0, 12) : from.isConnected && from !== card ? [from] : []).forEach((e, i) => e.animate(
+      [{ translate: '0 0' }, { translate: '0 -5px', offset: 0.35 }, { translate: '0 1px', offset: 0.7 }, { translate: '0 0' }],
+      { duration: 460, delay: 60 + i * 55, easing: 'ease-out' }));
   });
 }
+export { ripple as confetti }; // its name before 2026-12-31, for what still asks for it
 
 /* ---------------- the list editor in Settings ----------------
    A line to type a new one into, then a row for each. Pressing a row opens it to change. */

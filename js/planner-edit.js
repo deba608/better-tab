@@ -58,11 +58,27 @@ export function createEdit(P, env) {
     }, { cls: 'gal' });
   }
 
-  /* dragging one to another place */
-  function startDrag(e) {
-    const over = e.target.closest('.pc-over'), el = over?.parentElement;
-    if (!going || !el || e.button || e.target.closest('button')) return;
-    e.preventDefault();
+  /* Dragging one to another place. While they're being changed it starts at once; any other time it takes a few
+     pixels of moving first, so a click is still a click. What has a drag of its own (sliders, tasks, words) keeps it. */
+  const OWN = 'input, textarea, select, a[href], [contenteditable], [draggable="true"], [data-nodrag], [role="slider"], canvas';
+  function press(e) {
+    const el = e.target.closest('.pc');
+    if (!el || e.button || e.defaultPrevented) return;
+    if (going) { if (e.target.closest('.pc-over') && !e.target.closest('button')) { e.preventDefault(); startDrag(e, el); } return; }
+    if (e.pointerType === 'touch' || e.target.closest(OWN)) return;
+    const stop = () => { removeEventListener('pointermove', far, true); removeEventListener('pointerup', stop, true); removeEventListener('pointercancel', stop, true); };
+    const far = (ev) => {
+      if (!(ev.buttons & 1) || !el.isConnected) { stop(); return; }
+      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 7) return;
+      stop(); getSelection()?.removeAllRanges();
+      startDrag(e, el, ev);
+      const no = (c) => { c.stopPropagation(); c.preventDefault(); }; // letting go isn't a click on what's under it
+      addEventListener('click', no, true);
+      addEventListener('pointerup', () => setTimeout(() => removeEventListener('click', no, true), 0), { once: true });
+    };
+    addEventListener('pointermove', far, true); addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true);
+  }
+  function startDrag(e, el, now) {
     const box = el.getBoundingClientRect(), dx = e.clientX - box.left, dy = e.clientY - box.top, board = el.closest('.hq');
     const order = env.cards(), me = el.dataset.type; let last = e, was = '', at = null;
     el.setPointerCapture(e.pointerId);
@@ -90,11 +106,17 @@ export function createEdit(P, env) {
       if (at) { env.keepSpots(order, at); P.set({ cards: order.map((t, i) => [t, at[i]]).sort(([, x], [, y]) => x.r - y.r || x.c - y.c).map(([t]) => t) }); }
       P.draw();
     };
+    if (now) move(now);
     el.addEventListener('pointermove', move);
     el.addEventListener('lostpointercapture', end, { once: true });
   }
   setTimeout(() => {
-    env.main().addEventListener('pointerdown', startDrag);
+    env.main().addEventListener('pointerdown', press);
+    // A click on nothing in particular ends the changing.
+    const FULL = '.pc, .pc-more, button, a, input, textarea, .pl-row, .pl-scrim, .pl-pop, .pl-menu, .td-pop, .pl-toast, dialog';
+    let empty = false;
+    addEventListener('pointerdown', (e) => { empty = going && !e.button && !e.target.closest?.(FULL) && !document.querySelector('.pl-scrim, .pl-menu, .td-pop'); }, true);
+    addEventListener('click', (e) => { if (empty && going && !e.target.closest?.(FULL)) { going = false; P.draw(); } empty = false; });
     addEventListener('keydown', (e) => { if (going && e.key === 'Escape' && !document.querySelector('.pl-scrim, .pl-menu')) { going = false; P.draw(); } });
   }, 0);
 

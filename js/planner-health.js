@@ -1,11 +1,12 @@
 // The planner's Health page: a ring for water, sleep, supplements and reading, a card to log each, how it went, and the last 30 days.
 // It keeps everything where the four widgets do (widgets/water, sleep, supps, reading), the mood in the journal. Look: pages.css.
-import { esc, ymd, addDays, dateOf, clamp, clock, minsOf, hhmm, nowMins, plural, dayOf, lastDays, calm, confetti, I, ico } from './widget-kit.js';
+import { esc, ymd, addDays, dateOf, clamp, clock, minsOf, hhmm, nowMins, plural, dayOf, lastDays, calm, ripple, morph, I, ico } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { journal } from './plan-store.js';
 import { face, writeDay } from './journal-kit.js';
 import { MOODS, weekOf } from './planner-core.js';
-import { pillOf } from '../widgets/supps/widget.js';
+import { candyOf } from '../widgets/supps/widget.js';
+import { sunrise, handle, rise, pullSun, sleptAs, week } from '../widgets/sleep/sunrise.js';
 import { LEFT, RIGHT } from './planner-calendar.js';
 
 import { M } from './planner-menu.js';
@@ -17,10 +18,9 @@ const G = {
 };
 const TONE = { water: 'var(--p-sea)', sleep: 'var(--p-dusk)', supps: 'var(--p-leaf)', read: 'var(--p-sun)' };
 const one = (n) => +n.toFixed(1), long = (h) => { const m = Math.round((h % 1) * 60); return `${Math.floor(h)}<i>h</i>${m ? ` ${m}<i>m</i>` : ''}`; };
-const LO = 3, HI = 11;
 
 export function createHealth(P, env) {
-  let day = ymd(), seen = ymd(), back = 0, shows = 'water';
+  let day = ymd(), seen = ymd(), back = 0, shows = 'water', hours = null; // hours: while the sun is pulled
   const W = () => env.widget('water').data, S = () => env.widget('sleep').data, U = () => env.widget('supps').data, B = () => env.widget('reading').data;
   const at = (d, k = day) => d.days?.[k] || {}, ml = (k = day) => (at(W(), k).log || []).reduce((a, b) => a + b, 0);
   /** What each day is measured by: its amount and what's wanted. */
@@ -54,21 +54,20 @@ export function createHealth(P, env) {
       <footer><button type="button" class="he-b" data-a="hepour" data-n="${d.ml}">${G.glass}Glass</button><button type="button" class="he-b" data-a="hepour" data-n="${d.bottle || 500}">${G.bottle}Bottle</button><button type="button" class="he-b ic" data-a="heundo" aria-label="Undo the last one" title="Undo the last one" ${ml() ? '' : 'disabled'}>${I.undo}</button></footer></section>`;
   }
 
-  const slept = (h, g) => (h < g - 2 ? 'Rough night' : h < g - 0.5 ? 'A bit short' : h <= g + 1.5 ? 'Slept well' : 'Slept in');
   const bed = (h) => `${clock(hhmm((minsOf(S().wake) - h * 60 + 1440) % 1440))} to ${clock(S().wake)}`;
+  /** The Sleep widget's sun, for the day you're looking at. */
   function sleep() {
-    const d = S(), h = at(d).h, x = h ?? d.goal, p = ((x - LO) / (HI - LO)).toFixed(3), nights = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
-    return `<section class="he-card he-sleep${h == null ? ' ask' : ''}" data-k="sleep"><svg class="he-stars" viewBox="0 0 300 200" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">${[[24, 60, 1.2], [96, 22, .9], [150, 52, 1.3], [190, 18, 1], [222, 74, .8], [282, 96, 1.2], [128, 96, .7], [60, 128, .9], [250, 142, 1]].map(([a, b, r], i) => `<circle cx="${a}" cy="${b}" r="${r}" style="--i:${i}"/>`).join('')}</svg>
-      <header><b>Sleep</b>${gear('sleep', 'Sleep')}</header><div class="he-two"><div class="he-big"><strong data-o="h">${h == null ? 'Last night?' : long(h)}</strong><small data-o="say">${h == null ? 'Slide to say how long' : slept(h, d.goal)}</small></div>
-        <div class="he-nights" aria-hidden="true">${nights.map((k) => `<i class="${k === day ? 'at' : ''}${(at(d, k).h || 0) >= d.goal ? ' met' : ''}" style="--f:${clamp((at(d, k).h || 0) / HI, 0, 1).toFixed(2)}" title="${esc(dayName(k, ymd(), 'long'))}: ${at(d, k).h ? plural(at(d, k).h, 'hour') : 'nothing'}"></i>`).join('')}</div></div>
-      <div class="he-slide" data-k="r${day}${h == null ? 'n' : ''}" style="--p:${p}"><input type="range" min="${LO}" max="${HI}" step="0.25" value="${x}" data-hours aria-label="Hours slept"><p><span data-o="bed">${bed(x)}</span><span>Goal ${one(d.goal)}h</span></p></div></section>`;
+    const d = S(), h = hours ?? at(d).h, told = h != null, nights = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
+    const words = told ? `<strong>${long(h)}</strong><small>${sleptAs(h, d.goal)}, ${bed(h)}</small>` : '<strong>Pull up the sun</strong><small>to say how long you slept</small>';
+    return `<section class="he-card he-sleep${told ? '' : ' ask'}" data-k="sleep">${sunrise(`${handle(h ?? d.goal, d.goal, told)}<header class="sr-top"><b>Sleep</b>${gear('sleep', 'Sleep')}</header><div class="sr-glass he-bed"><div class="he-big">${words}</div>${week(nights.map((k) => { const v = k === day ? h : at(d, k).h; return { h: v, now: k === day, title: esc(`${dayName(k, ymd(), 'long')}: ${v ? plural(one(v), 'hour') : 'nothing'}`) }; }))}</div>`, P.dark() ? 'sr-bare' : '')}</section>`;
   }
+  const sunUp = () => { const el = P.main().querySelector('.he-sleep .sr'); if (el) rise(el, { h: hours ?? at(S()).h ?? null, goal: S().goal }); };
 
   function supps() {
     const d = U(), list = [...(d.list || [])].sort((a, b) => a.time.localeCompare(b.time)), t = at(d).t || {}, n = list.filter((s) => t[s.id]).length;
     return `<section class="he-card he-supps" data-k="supps"><header><b>Supplements</b>${list.length ? `<span>${n === list.length ? 'All taken' : `${n} of ${list.length}`}</span>` : ''}${gear('supps', 'Supplements')}</header>
-      ${list.length ? `<div class="he-pills">${list.map((s) => `<button type="button" role="checkbox" data-k="${esc(s.id)}" data-a="hetake" data-id="${esc(s.id)}" aria-checked="${!!t[s.id]}" class="${t[s.id] ? 'on' : ''}">${pillOf(s.shape, s.color, !!t[s.id])}<span><b>${esc(s.name)}</b><small>${clock(t[s.id] || s.time)}${Number.isFinite(s.left) && d.stock !== false ? `, ${s.left} left` : ''}</small></span><i>${I.check}</i></button>`).join('')}</div>`
-        : `<div class="he-none"><span>${pillOf('capsule', '#6f63e8')}${pillOf('softgel', '#f2a93b')}${pillOf('gummy', '#ef6a7a')}</span><p>Vitamins or anything you take each day.</p><button type="button" class="he-b" data-a="setup" data-v="supps">${I.plus}Add one</button></div>`}</section>`;
+      ${list.length ? `<div class="he-pills">${list.map((s) => `<button type="button" role="checkbox" data-k="${esc(s.id)}" data-a="hetake" data-id="${esc(s.id)}" aria-checked="${!!t[s.id]}" class="${t[s.id] ? 'on' : ''}"><u style="--c:${esc(s.color)}">${candyOf(s.shape, s.color, P.draw)}</u><span><b>${esc(s.name)}</b><small>${clock(t[s.id] || s.time)}${Number.isFinite(s.left) && d.stock !== false ? `, ${s.left} left` : ''}</small></span><i>${I.check}</i></button>`).join('')}</div>`
+        : `<div class="he-none"><span class="he-gels">${candyOf('softgel', '#ff9f1c', P.draw)}${candyOf('capsule', '#7a5cff', P.draw)}${candyOf('gummy', '#1fc98b', P.draw)}</span><p>Vitamins or anything you take each day.</p><button type="button" class="he-b" data-a="setup" data-v="supps">${I.plus}Add one</button></div>`}</section>`;
   }
 
   function reading() {
@@ -103,11 +102,10 @@ export function createHealth(P, env) {
 
   /* ---------------- changing things ---------------- */
   const saved = () => env.save();
-  /** Runs fn, saves, and cheers when that filled a ring. */
-  function log(l, fn) { const was = part(l, day); fn(); saved(); P.draw(); const el = P.main().querySelector(`[data-k="${l}"] .he-big, [data-k="${l}"] header`); if (was < 1 && part(l, day) >= 1 && el) confetti(el, [TONE[l], '#ffffff', 'var(--p-yellow)', 'var(--p-lilac)']); return false; }
+  /** Runs fn, saves, and cheers when that filled a ring. b: what was pressed, for the ripple to start there. */
+  function log(l, fn, b) { const was = part(l, day); fn(); saved(); P.draw(); const el = P.main().querySelector(`[data-k="${l}"] .he-big, [data-k="${l}"] header`); if (was < 1 && part(l, day) >= 1 && el) ripple(b?.isConnected ? b : el, [TONE[l], '#ffffff']); return false; }
   function drink(to) { const x = dayOf(W(), day), log = x.log ||= []; let n = log.reduce((a, b) => a + b, 0); while (log.length && n > to) n -= log.pop(); if (to > n) log.push(to - n); }
   function read(n) { const d = B(), x = dayOf(d, day), was = x.p || 0; x.p = Math.max(0, was + n); d.at = clamp(d.at + (x.p - was), 0, d.pages || 9999); }
-  const hours = (el) => clamp(+el.value, LO, HI);
   /** Takes back what a day has for water, sleep, reading or supplements. */
   function clear(l) {
     const d = { water: W, sleep: S, read: B, supps: U }[l](), k = day, x = dayOf(d, k), was = structuredClone(x), page = d.at;
@@ -121,28 +119,27 @@ export function createHealth(P, env) {
     },
     view() {
       if (seen !== ymd()) { if (day === seen) day = ymd(); seen = ymd(); }
+      queueMicrotask(sunUp);
       return `<div class="pg he">${left()}<div class="he-side" data-k="side">${water()}${sleep()}${supps()}${reading()}${trend()}</div></div>`;
     },
     bind(main) {
-      main.addEventListener('input', (e) => { // sliding: only what it changes, saved on letting go
-        if (!('hours' in e.target.dataset)) return;
-        const h = hours(e.target), c = e.target.closest('.he-sleep'), put = (o, t) => { c.querySelector(`[data-o="${o}"]`).innerHTML = t; };
-        c.classList.remove('ask'); e.target.parentElement.style.setProperty('--p', (h - LO) / (HI - LO)); put('h', long(h)); put('say', slept(h, S().goal)); put('bed', esc(bed(h)));
-      });
-      main.addEventListener('change', (e) => { if ('hours' in e.target.dataset) { const h = hours(e.target); log('sleep', () => { dayOf(S(), day).h = h; }); main.querySelector('[data-hours]')?.focus({ preventScroll: true }); } });
+      pullSun(main, () => hours ?? at(S()).h ?? null, () => S().goal, (h, done) => { // pulling: only its card, saved on letting go
+        if (done) { hours = null; log('sleep', () => { dayOf(S(), day).h = h; }); return; }
+        hours = h; const t = document.createElement('template'), c = main.querySelector('.he-sleep'); t.innerHTML = sleep(); if (c) morph(c, t.content.firstChild); sunUp();
+      }, '.he-sleep');
     },
     on: {
       heday: (b) => { day = b.dataset.day; }, henow: () => { day = ymd(); back = 0; }, heweek: (b) => { back = Math.min(0, back + +b.dataset.n); }, heshow: (b) => { shows = b.dataset.v; },
-      hepour: (b) => log('water', () => { (dayOf(W(), day).log ||= []).push(+b.dataset.n); }),
+      hepour: (b) => log('water', () => { (dayOf(W(), day).log ||= []).push(+b.dataset.n); }, b),
       heundo: () => log('water', () => { dayOf(W(), day).log?.pop(); }),
-      heglass: (b) => log('water', () => { const n = +b.dataset.n; drink((b.classList.contains('on') && Math.floor(ml() / W().ml) === n ? n - 1 : n) * W().ml); }), // the last full one again: empties it
+      heglass: (b) => log('water', () => { const n = +b.dataset.n; drink((b.classList.contains('on') && Math.floor(ml() / W().ml) === n ? n - 1 : n) * W().ml); }, b), // the last full one again: empties it
       hetake: (b) => log('supps', () => {
         const d = U(), t = dayOf(d, day).t ||= {}, s = d.list.find((x) => x.id === b.dataset.id), count = Number.isFinite(s.left);
         if (t[s.id]) { delete t[s.id]; if (count) s.left++; return; }
         t[s.id] = day === ymd() ? hhmm(nowMins()) : s.time; if (count) s.left = Math.max(0, s.left - 1);
-        if (!calm()) b.querySelector('.su-pill')?.animate([{ transform: 'none' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
-      }),
-      heread: (b) => log('read', () => read(+b.dataset.n)),
+        if (!calm()) b.querySelector('.su-gel')?.animate([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(-7deg)', offset: 0.35 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.8,.3,1)' });
+      }, b),
+      heread: (b) => log('read', () => read(+b.dataset.n), b),
       hepage: (t, f) => { const n = parseInt(t, 10); f.elements.t.blur(); if (!Number.isFinite(n)) return; const d = B(); return log('read', () => { const to = clamp(n, 0, d.pages || 9999), x = dayOf(d, day); x.p = Math.max(0, (x.p || 0) + to - d.at); d.at = to; }); },
       hemood: (b) => { const m = +b.dataset.m; writeDay(day, { m: journal.get().days[day]?.m === m ? 0 : m }); return false; },
     },

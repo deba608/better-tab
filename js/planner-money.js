@@ -1,6 +1,6 @@
 // Money: what came in and went out this month, where it went against your budgets, bills to come and savings.
 // The same list as the Spendings widget (js/plan-store.js, `money`). Look: money.css.
-import { esc, ymd, addDays, dateOf, uid, plural, calm, I, ico, confetti } from './widget-kit.js';
+import { esc, ymd, addDays, dateOf, uid, plural, calm, I, ico, ripple } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { money as store, adoptSpends } from './plan-store.js';
 import { openMenu, openCalendar, CHEVRON } from './todo-pop.js';
@@ -205,7 +205,7 @@ export function createMoney(P, env) {
         if (!g || !v) return false;
         const was = g.have, have = Math.max(0, was + (less ? -v : v));
         store.change((d) => { const x = d.goals.find((y) => y.id === g.id); if (x) x.have = have; });
-        if (was < g.of && have >= g.of) confetti(f);
+        if (was < g.of && have >= g.of) ripple(f);
         return false;
       },
       msheet: () => {

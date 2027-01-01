@@ -1,7 +1,7 @@
 // Today's widgets the way the planner draws them: a coloured card each, with one thing to see and one to do.
 // They read and change what the widgets on your other pages use, so both always show the same. A widget that has no
 // card of its own here is put, as it is, in a coloured one (FRAMED). Look: today.css.
-import { esc, ymd, addDays, dateOf, uid, clamp, clock, minsOf, hhmm, nowMins, plural, dayOf, daysTo, lastDays, calm, confetti, I, ico } from './widget-kit.js';
+import { esc, ymd, addDays, dateOf, uid, clamp, clock, minsOf, hhmm, nowMins, plural, dayOf, daysTo, lastDays, calm, ripple, morph, I, ico } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { fmtTime } from './timefmt.js';
 import { plan, journal, money, scripts } from './plan-store.js';
@@ -15,7 +15,8 @@ import { face, writeDay } from './journal-kit.js';
 import { WIDGET_TYPES } from './widgets.js';
 import { newDay } from '../widgets/goals/widget.js';
 import { nextOf } from '../widgets/countdown/widget.js';
-import { pillOf } from '../widgets/supps/widget.js';
+import { sunrise, handle, rise, pullSun, sleptAs, week as nightly } from '../widgets/sleep/sunrise.js';
+import { glasses, drunk, amount, pressGlass, slosh } from '../widgets/water/widget.js';
 import { pomoEnsure, pomoLeft, pomoToggle, pomoFinish } from '../widgets/pomodoro/widget.js';
 
 const CAM = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="M17 10.5l3.3-2.4a.45.45 0 0 1 .7.4v7a.45.45 0 0 1-.7.4L17 13.5z"/></svg>';
@@ -27,13 +28,13 @@ const OWN = {
   brain: { name: 'Brain dump', description: 'Get it out of your head now, sort it out later.', icon: ico('<path d="M12 6a3 3 0 0 0-5.300-1.700A3 3 0 0 0 4.500 9a3.300 3.300 0 0 0 .3 5.500A3 3 0 0 0 8 18.500a2.500 2.500 0 0 0 4-1.500zM12 6a3 3 0 0 1 5.300-1.700A3 3 0 0 1 19.500 9a3.300 3.300 0 0 1-.3 5.500A3 3 0 0 1 16 18.500a2.500 2.500 0 0 1-4-1.500z"/>') },
 };
 /** What the list to add from says about those that look different here. */
-const SAYS = { goals: 'What you want to get done.', habits: 'Tick off today’s habits.', water: 'Fills up as you drink.', pomodoro: 'A timer with breaks.', sleep: 'How long you slept.', supps: 'Tick them off as you take them.', reading: 'Your book and today’s pages.', journal: 'A few words, and how it was.', countdown: 'Days until what you’re waiting for.', spending: 'Type “chai 20” and it’s added.', notes: 'Your latest notes.', scripts: 'What you’re working on.', meeting: 'What’s next, with a Join button.', worldclock: 'Times in other cities.', coffee: 'Tap the mug for each one.', year: 'A dot for every day.', dayring: 'Drag along the ring to block out time.' };
+const SAYS = { goals: 'What you want to get done.', habits: 'Tick off today’s habits.', water: 'Fill a glass each time you drink.', pomodoro: 'A timer with breaks.', sleep: 'How long you slept.', supps: 'Tick them off as you take them.', reading: 'Your book and today’s pages.', journal: 'A few words, and how it was.', countdown: 'Days until what you’re waiting for.', spending: 'Type “chai 20” and it’s added.', notes: 'Your latest notes.', scripts: 'What you’re working on.', meeting: 'What’s next, with a Join button.', worldclock: 'Times in other cities.', coffee: 'Tap the mug for each one.', year: 'A dot for every day.', dayring: 'Drag along the ring to block out time.' };
 /** Name, icon and so on of anything that can be on Today; undefined for what isn't there (a widget that's not downloaded, say). */
 export const typeOf = (t) => OWN[t] || (WIDGET_TYPES[t] && !WIDGET_TYPES[t].away ? WIDGET_TYPES[t] : undefined);
 const REAL = { '1x1': '2x2', '2x1': '4x2', '2x2': '4x4' }; // a widget's own size for a card's
 
-const TONES = { week: '#ffffff', brain: '#f5b8d0', goals: '#ffe27a', habits: '#a5ecc8', water: '#a9d4fb', pomodoro: '#ffb59f', sleep: 'night', journal: '#ffffff', supps: '#cdbcf7', reading: '#ffd3a3', countdown: '#f5b8d0', spending: '#d0f96c', notes: '#ffe27a', scripts: '#cdbcf7', coffee: '#ffd3a3', year: '#a5ecc8', meeting: '#7a7bb8', worldclock: '#a9d4fb', dayring: '#cdbcf7', forecast: '#a9d4fb', candle: '#ffb59f', breathe: '#a5ecc8', copy: '#dcdce8', capture: '#dcdce8', pet: '#d0f96c' };
-const TITLES = { pomodoro: 'Focus', spending: 'Spent today', meeting: 'Next up', supps: 'Supplements' };
+const TONES = { week: '#ffffff', brain: '#f5b8d0', goals: '#ffe27a', habits: '#a5ecc8', water: '#ffffff', pomodoro: '#ffb59f', sleep: 'night', journal: '#ffffff', supps: '#ffffff', reading: '#ffd3a3', countdown: '#f5b8d0', spending: '#d0f96c', notes: '#ffe27a', scripts: '#cdbcf7', coffee: '#ffd3a3', year: '#a5ecc8', meeting: '#7a7bb8', worldclock: '#a9d4fb', dayring: '#cdbcf7', forecast: '#a9d4fb', candle: '#ffb59f', breathe: '#a5ecc8', copy: '#dcdce8', capture: '#dcdce8', pet: '#d0f96c' };
+const TITLES = { pomodoro: 'Focus', spending: 'Spent today', meeting: 'Next up' };
 
 /**
  * P: the planner's shared pieces. env: the planner's. own: { type: (size) → html } for cards made elsewhere (week, brain).
@@ -56,40 +57,42 @@ export function createCards(P, env, own) {
       const left = l.filter((x) => !x.ok).length, rows = [...l].sort((x, y) => !!x.ok - !!y.ok);
       return { side: l.length ? `<u>${l.length - left}/${l.length}</u>` : '', body: `<div class="pc-list">${rows.map((x) => `<button type="button" class="pc-row${x.ok ? ' ok' : ''}" role="checkbox" aria-checked="${!!x.ok}" data-k="${esc(x.id)}" data-a="pcgoal" data-id="${esc(x.id)}"><i>${I.check}</i><b>${esc(x.t || x.text || '')}</b></button>`).join('')}</div>${field('pcgoal', l.length ? 'Next goal' : T ? 'What do you want to get done?' : 'Your first goal')}` };
     },
+    /* A row for each, pressed anywhere to tick today off. Wider: the six days before it too. Tall: also how many in a row. */
     habits({ W, T }) {
-      const t = today(), all = plan.get().habits, l = all.filter((h) => isDue(h, t) || h.done[t]), n = l.filter((h) => h.done[t]).length;
+      const t = today(), all = plan.get().habits, l = all.filter((h) => isDue(h, t) || h.done[t]), n = l.filter((h) => h.done[t]).length, days = lastDays(7);
+      if (!T && l.length > 5) l.sort((x, y) => !!x.done[t] - !!y.done[t]); // what's left to do is what you see
       if (!all.length) return { body: none('Small things, every day.', text('page', 'Pick a habit', 'data-v="habits"')) };
       if (!l.length) return { body: none('None for today.') };
-      return { side: `<u>${n}/${l.length}</u>`, body: `<div class="pc-hab${T ? ' tall' : W ? ' wide' : l.length < 4 ? ' few3' : ''}">${l.map((h) => { const { e, name } = habitLook(h, all.indexOf(h)), s = streak(h, t); return `<button type="button" role="checkbox" aria-checked="${!!h.done[t]}" aria-label="${esc(name)}" title="${esc(name)}${s > 1 ? `, ${s} days in a row` : ''}" data-k="${h.id}" data-a="pchabit" data-id="${h.id}"><i>${esc(e)}</i><b>${esc(name)}</b><em>${I.check}</em></button>`; }).join('')}</div>` };
+      const letters = W ? `<span class="pc-hd" aria-hidden="true">${days.map((k) => `<i>${dateOf(k).toLocaleDateString(undefined, { weekday: 'narrow' })}</i>`).join('')}</span>` : '';
+      return { side: `<u>${n}/${l.length}</u>${letters}`, body: `<div class="pc-hab${T ? ' tall' : ''}">${l.map((h) => {
+        const { e, name } = habitLook(h, all.indexOf(h)), s = streak(h, t), past = W ? `<span>${days.slice(0, 6).map((k) => `<u class="${h.done[k] ? 'on' : isDue(h, k) ? '' : 'no'}"></u>`).join('')}</span>` : '';
+        return `<button type="button" role="checkbox" aria-checked="${!!h.done[t]}" aria-label="${esc(name)}" title="${esc(name)}${s > 1 ? `, ${s} days in a row` : ''}" data-k="${h.id}" data-a="pchabit" data-id="${h.id}"><i>${esc(e)}</i><b>${esc(name)}${T && s > 1 ? `<small>${s} days in a row</small>` : ''}</b>${past}<em>${I.check}</em></button>`;
+      }).join('')}</div>` };
     },
+    /* The same glasses as the Water widget's: press an empty one to fill it, a full one to take it back. */
     water({ W }) {
-      const d = D('water'), ml = (dayOf(d).log || []).reduce((x, y) => x + y, 0), n = one(ml / d.ml), f = clamp(ml / (d.goal * d.ml), 0, 1);
-      return { side: b('pcsip', I.undo, 'Undo the last one', ml ? '' : 'disabled', 'quiet'), back: `<div class="pc-sea" style="--f:${f.toFixed(3)}" aria-hidden="true"><svg viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v12H0z"/></svg></div>`,
-        body: `<div class="pc-low"><div>${num(n, `of ${d.goal}`)}<small>${f >= 1 ? 'Goal reached' : n ? 'glasses' : 'Have a glass'}</small></div><span>${W ? b('pcpour', BOTTLE, 'Add a bottle', `data-n="${d.bottle || 500}"`, 'big soft') : ''}${b('pcpour', I.plus, 'Add a glass', `data-n="${d.ml}"`, 'big')}</span></div>` };
+      const d = D('water'), ml = drunk(d), n = one(ml / d.ml), text = amount(ml), done = ml >= d.goal * d.ml;
+      return { title: '', body: `${glasses(d, 'pcw', ...(W ? [205, 160] : [156, 76]), 'pcglass')}<div class="pc-low"><div><small>${!done ? 'Today' : W ? 'Goal reached' : 'Done'}</small>${num(text, 'ml', text.length > 5 ? 'n6' : text.length > 3 ? 'n5' : '')}${W ? `<small>${n} of ${d.goal} glasses</small>` : ''}</div><span>${b('pcback', I.undo, 'Remove the last one', dayOf(d).log?.length ? '' : 'disabled', 'big soft')}${b('pcpour', BOTTLE, 'Add a bottle', `data-n="${d.bottle || 500}"`, 'big soft')}${b('pcpour', I.plus, 'Add a glass', `data-n="${d.ml}"`, 'big')}</span></div>` };
     },
     pomodoro({ W }) {
       const d = D('pomodoro'), run = pomoEnsure(d), left = pomoLeft(d), all = { focus: d.focus, short: d.short, long: d.long }[run.phase] * 60 + (run.extra || 0), on = run.running;
       return { title: run.phase === 'focus' ? 'Focus' : 'Break', side: b('pcskip', SKIP, run.phase === 'focus' ? 'Skip to the break' : 'Skip the break', '', 'quiet'),
         body: `${W ? `<form class="pc-task" data-f="pctask" data-blank><input name="t" maxlength="60" autocomplete="off" placeholder="What are you working on?" aria-label="Focus task" value="${esc(d.task || '')}" data-commit></form>` : ''}<div class="pc-low"><div>${num(timer(left), '', 'clk')}<small>${d.today ? `${plural(d.today, 'session')} today` : on ? 'Stay with it' : 'Ready'}</small></div>${b('pcgo', on ? I.pause : I.play, on ? 'Pause' : 'Start', '', 'big')}</div><div class="pc-ticks" data-live style="--f:${clamp(1 - left / all, 0, 1).toFixed(4)}" aria-hidden="true"></div>` };
     },
-    sleep() {
-      const d = D('sleep'), h = hours ?? dayOf(d).h, x = h ?? d.goal;
-      return { back: `<svg class="pc-moon" viewBox="0 0 100 100" aria-hidden="true"><path d="M66 12a38 38 0 1 0 22 58A32 32 0 0 1 66 12z"/><path class="e" d="M29 54q4 4 8 0M46 58q4 4 8 0"/><path class="e" d="M38 66q3 3 6 1"/><circle class="z" cx="76" cy="26" r="2.200"/><circle class="z" cx="88" cy="42" r="1.500"/><circle class="z" cx="70" cy="42" r="1.300"/></svg>`,
-        body: `<div class="pc-low"><div>${h == null ? num('How long?', '', 'word') : num(long(h))}<small>${h == null ? 'Slide to say' : slept(h, d.goal)}</small></div></div><input type="range" class="pc-range" min="3" max="11" step="0.25" value="${x}" data-pc="hours" aria-label="Hours slept" style="--p:${((x - 3) / 8).toFixed(3)}">` };
+    /* A moon that fills up to a full one at your goal, and a scale to slide along: a line for every quarter of an hour. */
+    /* The Sleep widget's sun: pull it up as far as you slept. Wide: also the nights before. */
+    sleep({ W }) {
+      const d = D('sleep'), h = hours ?? dayOf(d).h, told = h != null, big = told ? num(long(h)) : '', bed = told && `${clock(hhmm(minsOf(d.wake) - h * 60))} to ${clock(d.wake)}`;
+      const words = told ? `<div class="pc-rest"><b>${sleptAs(h, d.goal)}</b>${W ? `<small>${bed}</small>` : ''}</div>` : '<div class="pc-rest"><b>Pull up the sun</b><small>to log last night</small></div>';
+      const nights = W ? nightly(lastDays(7).map((k, i) => { const v = i === 6 ? h : d.days?.[k]?.h; return { h: v, now: i === 6, title: esc(`${dayName(k, today(), 'short')}${v ? `: ${one(v)} h` : ''}`) }; })) : '';
+      // Wide: the hours are in the sky.
+      return { title: '', body: sunrise(`${handle(h ?? d.goal, d.goal, told)}<header class="sr-top"><b>Sleep</b></header>${W && told ? big.replace('class="pc-n', 'class="sr-top pc-n') : ''}<div class="sr-glass pc-bed"><div>${W ? '' : big}${words}</div>${nights}</div>`, P.dark() ? 'sr-bare' : '') };
     },
     journal({ W }) {
       const e = journal.get().days[today()], w = e ? journalWords(e).trim() : '';
       return { side: b('page', I.plus, 'Write', 'data-v="journal"', 'quiet'), body: `<button type="button" class="pc-page" data-a="page" data-v="journal">${w ? esc(w.slice(0, W ? 260 : 120)) : '<span>What made today good?</span>'}</button><div class="pc-moods" role="radiogroup" aria-label="How was it?">${MOODS.map((n, i) => `<button type="button" role="radio" data-a="pcmood" data-m="${i + 1}" aria-checked="${e?.m === i + 1}" aria-label="${n}" title="${n}">${face(i + 1)}</button>`).join('')}</div>` };
     },
-    /* Small: the next one to take, big, and all of them in a row below. Wider or taller: a box with a place for each. */
-    supps({ W, T }) {
-      const d = D('supps'), l = [...(d.list || [])].sort((x, y) => x.time.localeCompare(y.time)), t = dayOf(d).t || {}, n = l.filter((s) => t[s.id]).length;
-      if (!l.length) return { body: `<div class="pc-none pc-sup0"><span aria-hidden="true">${pillOf('capsule', '#6f63e8')}${pillOf('softgel', '#f2a93b')}${pillOf('gummy', '#ef6a7a')}</span>${W ? '<p>Vitamins or anything you take each day.</p>' : ''}${text('setup', 'Add one', 'data-v="supps"')}</div>` };
-      const at = (s) => `role="checkbox" aria-checked="${!!t[s.id]}" data-a="pctake" data-id="${esc(s.id)}" title="${esc(s.name)}, ${t[s.id] ? `taken ${clock(t[s.id])}` : clock(s.time)}"`, side = `<u>${n}/${l.length}</u>`;
-      if (W || T) return { side, body: `<div class="pc-sup${T ? '' : ' line'}">${l.map((s) => `<button type="button" ${at(s)} data-k="${esc(s.id)}">${pillOf(s.shape, s.color, !!t[s.id])}<i>${I.check}</i><b>${esc(s.name)}</b><small>${t[s.id] ? 'Taken' : clock(s.time)}</small></button>`).join('')}</div>` };
-      const s = l.find((x) => !t[x.id]), few = l.length > 1 ? `<div class="pc-sup-l">${l.map((x) => `<button type="button" ${at(x)} data-k="${esc(x.id)}" aria-label="${esc(x.name)}">${pillOf(x.shape, x.color, !!t[x.id])}<i>${I.check}</i></button>`).join('')}</div>` : '';
-      return { side, body: `<div class="pc-sup1" data-k="${s ? esc(s.id) : 'all'}">${pillOf((s || l.at(-1)).shape, (s || l.at(-1)).color, !s)}<div><b>${s ? esc(s.name) : 'All taken'}</b><small>${s ? clock(s.time) : 'For today'}</small></div></div><div class="pc-foot">${few}${s ? `<button type="button" class="pc-b big" ${at(s)} aria-label="Take ${esc(s.name)}">${I.check}</button>` : l.length === 1 ? `<button type="button" class="pc-b big soft" ${at(l[0])} aria-label="Not taken yet">${I.undo}</button>` : ''}</div>` };
-    },
+    /* The pills themselves, as big as they fit: press one when you take it. Tall: a row for each. */
     reading({ W }) {
       const d = D('reading'), p = dayOf(d).p || 0;
       if (!d.book) return { body: none('What are you reading?', text('setup', 'Add a book', 'data-v="reading"')) };
@@ -98,8 +101,8 @@ export function createCards(P, env, own) {
     countdown({ W }) {
       const l = (D('countdown').list || []).filter((e) => e.date).map((e) => ({ ...e, day: nextOf(e) })).filter((e) => e.day >= today()).sort((x, y) => x.day.localeCompare(y.day)), e = l.find((x) => x.id === D('countdown').first) || l[0];
       if (!e) return { body: none('What are you waiting for?', text('setup', 'Add a day', 'data-v="countdown"')) };
-      const n = daysTo(e.day), rest = l.filter((x) => x !== e).slice(0, 3);
-      return { side: b('setup', I.plus, 'Add a day', 'data-v="countdown"', 'quiet'), body: `<div class="pc-count"><div class="pc-leaf"><span>${esc(dateOf(e.day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span><strong>${n || '🎉'}</strong><small>${n ? (n === 1 ? 'day' : 'days') : 'Today'}</small></div>${W && rest.length ? `<ul><li><b>${esc(e.name)}</b></li>${rest.map((x) => `<li>${esc(x.name)}<span>${plural(daysTo(x.day), 'day')}</span></li>`).join('')}</ul>` : `<b>${esc(e.name)}</b>`}</div>` };
+      const n = daysTo(e.day), rest = l.filter((x) => x !== e).slice(0, 4), on = dateOf(e.day);
+      return { title: e.name, side: b('setup', I.plus, 'Add a day', 'data-v="countdown"', 'quiet'), body: `<div class="pc-count"><div>${n ? num(n, n === 1 ? 'day' : 'days', n > 99 ? 'c3' : '') : num('Today', '', 'now')}<small>${esc(on.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}</small></div>${W && rest.length ? `<ul>${rest.map((x) => `<li><b>${daysTo(x.day) || '0'}</b><span>${esc(x.name)}</span></li>`).join('')}</ul>` : ''}</div>` };
     },
     spending({ W, T }) {
       const d = D('spending'), m = money.get(), cur = m.cur || d.cur || hereCurrency(), sum = (k) => m.list.reduce((n, x) => n + (x.day === k && !x.in ? x.v : 0), 0), days = lastDays(7), v = days.map(sum), top = Math.max(...v, 1), now = v[6], left = d.limit - now;
@@ -141,7 +144,6 @@ export function createCards(P, env, own) {
   const M_NEXT = ico('<path d="M8 16L16 8M9.500 8H16v6.500"/>');
   const timer = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const long = (h) => { const m = Math.round((h % 1) * 60); return `${Math.floor(h)}<i>h</i>${m ? ` ${m}<i>m</i>` : ''}`; };
-  const slept = (h, g) => (h < g - 2 ? 'Rough night' : h < g - 0.5 ? 'A bit short' : h <= g + 1.500 ? 'Slept well' : 'Slept in');
 
   /** The sizes one can be here. A widget that's only framed can only be what it can be itself. */
   const sizes = (t) => sizesOf(t).filter((z) => CARD[t] || own[t] || WIDGET_TYPES[t]?.sizes?.includes(REAL[z]));
@@ -153,19 +155,22 @@ export function createCards(P, env, own) {
     if (own[t]) return `${open}${own[t](size)}${over}</section>`;
     if (!CARD[t]) return `${open.replace('class="pc', 'class="pc frame')}<div class="pl-slot" data-keep="${t}:${size}:${P.dark()}" data-k="${t}:${size}:${P.dark()}" data-type="${t}" data-size="${REAL[size]}"></div>${over}</section>`;
     const { title = TITLES[t] || type.name, side = '', body, back = '' } = CARD[t]({ W: w > 1, T: h > 1 });
-    return `${open}${back}<header><b>${esc(title)}</b>${side}</header>${body}${over}</section>`;
+    return `${open}${back}${title ? `<header><b>${esc(title)}</b>${side}</header>` : ''}${body}${over}</section>`;
   }
 
   const el = (t) => P.main().querySelector(`.pc[data-type="${t}"]`);
-  /** Changes a widget's data, and cheers when that got you to the goal. */
-  function log(t, full, fn) { const was = full(); fn(); env.save(); P.draw(); if (!was && full()) confetti(el(t)?.querySelector('header')); return false; }
-  const drunk = () => { const d = D('water'); return (dayOf(d).log || []).reduce((x, y) => x + y, 0) >= d.goal * d.ml; };
+  const shine = () => { const d = D('sleep'); rise(el('sleep')?.querySelector('.sr'), { h: hours ?? dayOf(d).h ?? null, goal: d.goal }); };
+  /** Changes a widget's data, and cheers when that got you to the goal. x: what was pressed. */
+  function log(t, full, fn, x) { const was = full(); fn(); env.save(); P.draw(); if (!was && full()) ripple(x?.isConnected ? x : el(t)?.querySelector('header, .big:last-child')); return false; }
+/** Changes today's water, and the water in the glasses that got some moves. */
+  function drink(fn) { const d = D('water'), was = drunk(d); log('water', () => drunk(d) >= d.goal * d.ml, () => fn(d)); requestAnimationFrame(() => slosh(el('water'), d, was)); return false; }
   const shake = (x) => x?.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0' }], 240);
 
   return {
     card, sizes, sizeOf, info: (t) => { const x = typeOf(t); return { name: t === 'pomodoro' ? 'Focus' : x.name, icon: x.icon || '', says: SAYS[t] || x.description || '' }; },
     /** Notes are kept apart from the rest, so they're read now and then. */
     after() {
+      shine();
       if (!el('notes') || Date.now() - read < 1500) return;
       read = Date.now();
       listNotes().then((l) => { const was = JSON.stringify((notes || []).slice(0, 9)); if (!notes || JSON.stringify(l.slice(0, 9)) !== was) { notes = structuredClone(l); P.draw(); } }).catch(() => {});
@@ -178,13 +183,11 @@ export function createCards(P, env, own) {
       c.querySelector('.pc-n').textContent = timer(left); c.querySelector('.pc-ticks').style.setProperty('--f', clamp(1 - left / all, 0, 1).toFixed(4));
     },
     bind(main) {
-      main.addEventListener('input', (e) => { // sliding: only what it changes, saved on letting go
-        if (e.target.dataset.pc !== 'hours') return;
-        const h = +e.target.value, c = e.target.closest('.pc'); hours = h;
-        e.target.style.setProperty('--p', ((h - 3) / 8).toFixed(3));
-        const n = c.querySelector('.pc-n'); n.classList.remove('word'); n.innerHTML = long(h); c.querySelector('small').textContent = slept(h, D('sleep').goal);
-      });
-      main.addEventListener('change', (e) => { if (e.target.dataset.pc === 'hours') { hours = null; dayOf(D('sleep')).h = +e.target.value; env.save(); P.draw(); } });
+      pullSun(main, () => hours ?? dayOf(D('sleep')).h ?? null, () => D('sleep').goal, (h, done) => { // pulling: only its card, saved on letting go
+        if (done) { hours = null; dayOf(D('sleep')).h = h; env.save(); P.draw(); return; }
+        hours = h; const c = el('sleep'), t = document.createElement('template'); if (!c) return;
+        t.innerHTML = CARD.sleep({ W: c.dataset.size !== '1x1' }).body; morph(c.querySelector('.sr'), t.content.firstChild); shine();
+      }, '.pc');
     },
     on: {
       page: (x) => { P.go(x.dataset.v); return false; },
@@ -192,20 +195,17 @@ export function createCards(P, env, own) {
         const d = D('goals');
         if (f) { d.list.push({ id: uid(), t: x, ok: false }); env.save(); return undefined; }
         const g = d.list.find((y) => y.id === x.dataset.id); if (!g) return false;
-        return log('goals', () => d.list.length > 0 && d.list.every((y) => y.ok), () => { g.ok = !g.ok; });
+        return log('goals', () => d.list.length > 0 && d.list.every((y) => y.ok), () => { g.ok = !g.ok; }, x);
       },
-      pchabit: (x) => { const t = today(), h = plan.get().habits.find((y) => y.id === x.dataset.id), to = !h?.done[t]; if (!h) return false; plan.change((d) => { const y = d.habits.find((q) => q.id === h.id); if (y) { if (to) y.done[t] = 1; else delete y.done[t]; } }); if (to && plan.get().habits.filter((y) => isDue(y, t)).every((y) => y.done[t])) confetti(el('habits')?.querySelector('header')); return false; },
-      pcpour: (x) => log('water', drunk, () => { (dayOf(D('water')).log ||= []).push(+x.dataset.n); }),
-      pcsip: () => log('water', () => true, () => { dayOf(D('water')).log?.pop(); }),
+      pchabit: (x) => { const t = today(), h = plan.get().habits.find((y) => y.id === x.dataset.id), to = !h?.done[t]; if (!h) return false; plan.change((d) => { const y = d.habits.find((q) => q.id === h.id); if (y) { if (to) y.done[t] = 1; else delete y.done[t]; } }); if (to && plan.get().habits.filter((y) => isDue(y, t)).every((y) => y.done[t])) ripple(x.isConnected ? x : el('habits')?.querySelector('header')); return false; },
+      pcpour: (x) => drink((d) => (dayOf(d).log ||= []).push(+x.dataset.n)),
+      pcback: () => drink((d) => dayOf(d).log?.pop()),
+      pcglass: (x) => drink((d) => pressGlass(d, +x.dataset.n)),
       pcgo: () => { pomoToggle(D('pomodoro')); env.save(); P.timer(); },
       pcskip: () => { pomoFinish(D('pomodoro')); env.save(); P.timer(); },
       pctask: (t) => { D('pomodoro').task = t; env.save(); },
       pcmood: (x) => { const t = today(), m = +x.dataset.m; writeDay(t, { m: journal.get().days[t]?.m === m ? 0 : m }); return false; },
-      pctake: (x) => {
-        const d = D('supps'), t = dayOf(d).t ||= {}, s = d.list.find((y) => y.id === x.dataset.id), count = Number.isFinite(s?.left); if (!s) return false;
-        return log('supps', () => d.list.every((y) => t[y.id]), () => { if (t[s.id]) { delete t[s.id]; if (count) s.left++; } else { t[s.id] = hhmm(nowMins()); if (count) s.left = Math.max(0, s.left - 1); } });
-      },
-      pcread: (x) => { const d = D('reading'), o = dayOf(d); return log('reading', () => (o.p || 0) >= d.goal, () => { const was = o.p || 0; o.p = Math.max(0, was + +x.dataset.n); d.at = clamp(d.at + o.p - was, 0, d.pages || 9999); }); },
+      pcread: (x) => { const d = D('reading'), o = dayOf(d); return log('reading', () => (o.p || 0) >= d.goal, () => { const was = o.p || 0; o.p = Math.max(0, was + +x.dataset.n); d.at = clamp(d.at + o.p - was, 0, d.pages || 9999); }, x); },
       pcspend: (t, f) => { const x = readMoney(t); if (!x) { shake(f); return false; } const e = { id: uid(), ...x }, cur = D('spending').cur; money.change((m) => { if (!m.cur && cur) m.cur = cur; if (!m.list.some((y) => y.id === e.id)) m.list.push({ ...e, cat: e.in ? 'in' : guessCat(e.n, m.list) }); }); return false; },
       pcnote: (x) => { read = 0; if (x.dataset.v === 'new') openNotes(null, { create: true }); else openNotes(x.dataset.v); return false; },
       pcscript: (x) => { if (x.dataset.v) openScripts(x.dataset.v); else openScripts(null, { create: true }); return false; },

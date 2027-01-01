@@ -1,6 +1,6 @@
 // Habits: what you want to do most days. Tick today's; the dots are the last seven days.
 // They're the same habits as in planner mode (js/plan-store.js). Shared pieces come from js/widget-kit.js.
-import { ymd, uid, esc, live, I, ico, act, lastDays, confetti } from '../../js/widget-kit.js';
+import { ymd, uid, esc, live, I, ico, act, lastDays, ripple } from '../../js/widget-kit.js';
 import { plan } from '../../js/plan-store.js';
 import { isDue, streak } from '../../js/planner-core.js';
 
@@ -24,7 +24,7 @@ export default {
         if (api.sample) return false;
         const h = all.find((x) => x.id === b.dataset.id), day = ymd(), on = !h.done[day];
         plan.change((d) => { const x = d.habits.find((y) => y.id === h.id); if (x) { if (on) x.done[day] = 1; else delete x.done[day]; } });
-        if (on && all.every((x) => !isDue(x, day) || x.done[day])) confetti(b.querySelector('i'));
+        if (on && all.every((x) => !isDue(x, day) || x.done[day])) ripple(b.querySelector('i'));
         return false;
       },
       add: (t) => {

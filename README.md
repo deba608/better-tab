@@ -114,6 +114,7 @@ A few ideas guide every decision:
 
 **Keep watching**
 - Pick up where you left off on Prime Video, Netflix and JioHotstar
+- Finished an episode? The card moves on to the next one
 - Only what you watch in this browser, saved only on this computer
 
 ## Install in Chrome
@@ -193,7 +194,7 @@ BetterTab has no backend. It doesn't collect analytics, doesn't use cookies and 
 
 - **Settings, apps, notes, tasks, widgets and wallpapers** are stored in your browser (`chrome.storage` and IndexedDB).
 - **Your calendar link** is saved once for all calendar widgets, stays in your browser, and is never part of a backup. BetterTab reads your calendar straight from it.
-- **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. Turning it off deletes what was saved.
+- **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. When you finish an episode on Prime Video or Netflix, it opens that show's page in the background to find the next one. On JioHotstar it uses the episodes you've seen listed there. Turning it off deletes what was saved.
 - **Tabs & saved** lists your open and recently closed tabs only while its panel is open, and never stores them. Pages you save for later stay in your browser, and are part of a backup you export.
 - **Gmail accounts** reads Gmail's own inbox feed (`mail.google.com/mail/u/0/feed/atom`, `/u/1`, …) with your browser's existing Gmail sign-in, to learn which email is at each number. Nothing else is used, and the list is kept on this computer and left out of backups.
 - **Update check:** once a day BetterTab asks GitHub (`api.github.com`) for the latest release, to tell you when a new version is out. It sends nothing about you, and you can turn it off in **Settings → Advanced → Backup and updates**.
@@ -243,6 +244,7 @@ better-tab/
 │   ├── engine.js        3D Wallpaper Engine (depth model + cut-out)
 │   ├── palette.js       Clock colours picked from a picture
 │   ├── watch-*.js       Keep watching content scripts
+│   ├── watch-next.js    Finds the episode after a finished one
 │   └── ...              Storage, weather, motion, dialogs and helpers
 ├── assets/              Icons, fonts and built-in wallpapers
 └── vendor/ort/          ONNX Runtime Web (runs the depth model)

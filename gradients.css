@@ -32,13 +32,6 @@ body, [data-tint="lavender"] {
   --t-glass: rgba(24,92,156,.54); --t-ink: 16,50,86; --t-mid: #3b8fd4; --t-acc: #ffe28c; --t-night: #131f3c;
   --p-deep: #2f7cbf; --p-lime: #ffe694; --p-mint: #aee8d4; --p-peach: #ffd5ac; --p-sky: #a6dbff; --p-lilac: #cfd1fb; --p-yellow: #fff0a8; --p-coral: #ffc0a9; --p-rose: #fac8d9; --p-grey: #dde8f1; --p-ink: #0f2c4a;
 }
-/* A coffee shop on a corner: butter yellow with navy woodwork by day, a deep navy night with butter for what is chosen, no orange. Words outside the cards are dark in light mode, as in Mono: see mono.css. Goes with its moving picture on Today. */
-[data-tint="cafe"] {
-  --bg-l: radial-gradient(70% 80% at 100% 0%, #fff8df, #fff8df00 78%), radial-gradient(60% 60% at 0% 100%, #f5d684, #f5d68400 78%), linear-gradient(150deg, #f8e09a, #fbe9b2 50%, #fdf2d0);
-  --bg-d: radial-gradient(90% 70% at 60% 112%, #334784, #33478400 80%), linear-gradient(#0d1129, #141b3b 55%, #1c2750);
-  --t-glass: rgba(255,252,240,.72); --t-ink: 38,46,86; --t-mid: #4a62a8; --t-acc: #ffe58f; --t-night: #141a36; --wood: #34406e; --paper: #fffdf5;
-  --p-deep: #46568f; --p-lime: #ffdf7e; --p-mint: #b2dcc2; --p-peach: #fbe3c0; --p-sky: #b5d2f5; --p-lilac: #cdc8f0; --p-yellow: #fff0b0; --p-coral: #f4bcc0; --p-rose: #efc4dc; --p-grey: #e6e6e6; --p-ink: #1f2649;
-}
 /* Bands of light over a green sky. */
 [data-tint="aurora"] {
   --bg-l: radial-gradient(85% 42% at 78% 4%, #98e6bb, #98e6bb00 75%), radial-gradient(55% 60% at 100% 74%, #9aa6ea, #9aa6ea00 74%), radial-gradient(60% 46% at 40% 58%, #7fdcc0aa, #7fdcc000 74%), linear-gradient(165deg, #2f7c84, #459688 55%, #6fbfa4);
@@ -63,7 +56,7 @@ body, [data-tint="lavender"] {
 /* Made from a theme's ten colours: water and what fills it, sleep, and money that came in. */
 body { --p-deep-d: color-mix(in oklab, var(--p-deep) 88%, #fff); --p-sea: oklch(from var(--p-sky) calc(l - .055) calc(c + .035) h); --p-dusk: oklch(from var(--p-lilac) calc(l - .1) calc(c + .045) h); --p-in: oklch(from var(--p-mint) calc(l - .08) calc(c + .03) h); --p-leaf: oklch(from var(--p-mint) calc(l - .14) calc(c + .05) h); --p-sun: oklch(from var(--p-peach) calc(l - .1) calc(c + .06) h); }
 /* Each theme as a small dot, for the list a right click on the theme button opens. */
-body { --hue-lavender: linear-gradient(222deg,#7f7dbf,#dcd2f3); --hue-pink: linear-gradient(222deg,#d0607c,#ffd6d0); --hue-meadow: linear-gradient(222deg,#7fabbd,#93ad4f); --hue-mist: linear-gradient(222deg,#5fb0ee,#e2f1fd); --hue-cafe: linear-gradient(222deg,#34406e 42%,#fbe08a 43%); --hue-aurora: linear-gradient(222deg,#2f7c84,#98e6bb); --hue-mocha: linear-gradient(222deg,#7a4a32 20%,#eeb274 60%,#f5e6c6); --hue-mono: linear-gradient(222deg,#a9b9ca 48%,#ffc87c 49%); }
+body { --hue-lavender: linear-gradient(222deg,#7f7dbf,#dcd2f3); --hue-pink: linear-gradient(222deg,#d0607c,#ffd6d0); --hue-meadow: linear-gradient(222deg,#7fabbd,#93ad4f); --hue-mist: linear-gradient(222deg,#5fb0ee,#e2f1fd); --hue-aurora: linear-gradient(222deg,#2f7c84,#98e6bb); --hue-mocha: linear-gradient(222deg,#7a4a32 20%,#eeb274 60%,#f5e6c6); --hue-mono: linear-gradient(222deg,#a9b9ca 48%,#ffc87c 49%); }
 /* Saved colours, in the theme's version of them. */
 body.planner [style*="--c:#7a7bb8"], body.planner [style*="--c: #7a7bb8"] { --c: var(--p-deep) !important; }
 body.planner [style*="--c:#d0f96c"], body.planner [style*="--c: #d0f96c"] { --c: var(--p-lime) !important; }

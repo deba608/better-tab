@@ -6,6 +6,8 @@
   <title>New Tab</title>
   <script src="js/type-first.js"></script>
   <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/oswald-latin-wght-normal.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="todo.css">
   <link rel="stylesheet" href="add-sheet.css">
@@ -29,20 +31,25 @@
   <link rel="stylesheet" href="widgets/journal/widget.css">
   <link rel="stylesheet" href="widgets/scripts/widget.css">
   <link rel="stylesheet" href="gradients.css">
-  <link rel="stylesheet" href="planner.css">
-  <link rel="stylesheet" href="board.css">
-  <link rel="stylesheet" href="calendar.css">
-  <link rel="stylesheet" href="content.css">
-  <link rel="stylesheet" href="scripts.css">
-  <link rel="stylesheet" href="journal.css">
-  <link rel="stylesheet" href="money.css">
-  <link rel="stylesheet" href="pages.css">
-  <link rel="stylesheet" href="today.css">
-  <link rel="stylesheet" href="scenes.css">
-  <link rel="stylesheet" href="mono.css">
-  <link rel="stylesheet" href="night.css"> <!-- the planner in dark mode -->
+  <!-- data-late: these don't hold up the page; lateStyles in app.js turns them on -->
+  <link rel="stylesheet" href="planner.css" media="not all" data-late>
+  <link rel="stylesheet" href="board.css" media="not all" data-late>
+  <link rel="stylesheet" href="calendar.css" media="not all" data-late>
+  <link rel="stylesheet" href="content.css" media="not all" data-late>
+  <link rel="stylesheet" href="scripts.css" media="not all" data-late>
+  <link rel="stylesheet" href="journal.css" media="not all" data-late>
+  <link rel="stylesheet" href="money.css" media="not all" data-late>
+  <link rel="stylesheet" href="pages.css" media="not all" data-late>
+  <link rel="stylesheet" href="today.css" media="not all" data-late>
+  <link rel="stylesheet" href="scenes.css" media="not all" data-late>
+  <link rel="stylesheet" href="mono.css" media="not all" data-late>
+  <link rel="stylesheet" href="apps.css" media="not all" data-late> <!-- BetterTab's own apps, opened from the planner -->
+  <link rel="stylesheet" href="night.css" media="not all" data-late> <!-- the planner in dark mode -->
 </head>
 <body>
+  <!-- Over everything until the page is ready, then it fades: see showPage in app.js -->
+  <div id="cover" aria-hidden="true"></div>
+  <script src="js/first-look.js"></script>
   <!-- Wallpaper, clock, then the mountain cut-out on top so the clock sits behind the peaks -->
   <img class="wall" id="wallBg" alt="" draggable="false">
   <div class="sky-shade"></div>
@@ -242,6 +249,7 @@
         </div>
         <div id="widgetCards"></div>
         <div id="widgetMore"></div>
+        <p class="aw-soon">More widgets coming soon</p>
         <div class="as-none" hidden><p></p></div>
       </div>
     </div>

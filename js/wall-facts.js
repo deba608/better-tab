@@ -20,11 +20,15 @@ async function read(key, bg, fg) {
   if (fg) { const f = await createImageBitmap(await blobOf(fg)); facts.fg = await small(f); f.close(); }
   return facts;
 }
+/** The colours read before, or null. */
+export function keptColors(key) {
+  try { const kept = JSON.parse(localStorage.getItem('wallColors:' + key)); return kept?.length === 5 ? kept : null; } catch { return null; }
+}
 // Read from an <img>, like the page always has: other ways give slightly different colours, and a clock colour
 // that was picked must stay the same. That's slow, so it's done once for each wallpaper and kept.
 async function colorsOf(key, bg) {
-  const id = 'wallColors:' + key;
-  try { const kept = JSON.parse(localStorage.getItem(id)); if (kept?.length === 5) return kept; } catch { /* read again */ }
+  const id = 'wallColors:' + key, kept = keptColors(key);
+  if (kept) return kept;
   const own = bg instanceof Blob, im = new Image();
   im.src = own ? URL.createObjectURL(bg) : bg;
   try {

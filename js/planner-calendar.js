@@ -13,9 +13,9 @@ const CHEV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 export const LEFT = CHEV('M14.5 6l-6 6 6 6'), RIGHT = CHEV('M9.5 6l6 6-6 6');
 const SLIDERS = ico('<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>'), PEN = ico('<path d="M5 19l1-4L16.5 4.5a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L9 18z"/>');
 const CAM = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="M17 10.5l3.3-2.4a.45.45 0 0 1 .7.4v7a.45.45 0 0 1-.7.4L17 13.5z"/></svg>';
-const KINDS = [['task', 'Tasks'], ['post', 'Posts'], ['bill', 'Bills'], ['count', 'Countdowns']];
+const KINDS = [['task', 'Tasks'], ['bill', 'Bills'], ['count', 'Countdowns']];
 const MORE = CHEV('M8 9.500l4-4 4 4M8 14.500l4 4 4-4'), LESS = CHEV('M8 5l4 4 4-4M8 19l4-4 4 4');
-const TINT = { post: '#cdbcf7', bill: '#ffd3a3', count: '#dcdce8' }, DARK = '#7a7bb8'; // DARK: the one that white goes on
+const TINT = { bill: '#ffd3a3', count: '#dcdce8' }, DARK = '#7a7bb8'; // DARK: the one that white goes on
 const FIND = ico('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>');
 const nDays = (n) => (n === 7 ? 'Week' : n === 1 ? '1 day' : `${n} days`), VIEWS = (n) => [['day', 'Day'], ['week', nDays(n)], ['month', 'Month'], ['list', 'List']];
 
@@ -31,11 +31,11 @@ export function calendarPage(P) {
   const fmt = (d, o) => dateOf(d).toLocaleDateString(undefined, o);
   const cat = (it) => catOf(plan.get(), it);
   const own = (it) => it.kind === 'event' || it.kind === 'linked';
-  const color = (it) => (own(it) ? tintOf(plan.get(), it) : (it.kind === 'post' && it.c) || TINT[it.kind]) || 'transparent';
+  const color = (it) => (own(it) ? tintOf(plan.get(), it) : TINT[it.kind]) || 'transparent';
   const off = (k) => set().mute.includes(k), flipOff = (k) => { const l = set().mute; keep({ mute: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); };
-  const shown = (it) => !(off(it.kind) || (own(it) && off(cat(it).id)) || (it.idea && off('idea')) || (it.done && off('done')));
+  const shown = (it) => !(off(it.kind) || (own(it) && off(cat(it).id)) || (it.done && off('done')));
   /** Kinds that can't show here anyway, because they're switched off in Settings. */
-  const gone = () => { const st = P.st(); return { post: st.hide.includes('content') || st.off.includes('posts'), bill: st.hide.includes('money') || st.off.includes('bills'), count: st.off.includes('counts') }; };
+  const gone = () => { const st = P.st(); return { bill: st.hide.includes('money') || st.off.includes('bills'), count: st.off.includes('counts') }; };
   const allDay = (it) => !it.time || (own(it) && it.time === '00:00' && it.to === '23:59');
   const endOf = (it) => Math.min(1440, Math.max(minsOf(it.time) + 25, it.to ? minsOf(it.to) : minsOf(it.time) + (it.kind === 'task' ? 30 : 60)));
   const over = (it, day) => !it.done && (day < ymd() || (isToday(day) && !allDay(it) && endOf(it) <= nowMins()));
@@ -48,7 +48,7 @@ export function calendarPage(P) {
     const when = allDay(it) ? '' : size.startsWith('full') && !size.endsWith('list') && it.to ? `${clock(it.time)} – ${clock(it.to)}` : clock(it.time);
     const [emo, name] = splitEmoji(it.title), tall = emo && size === 'full';
     return `<div class="pl-ev ${it.kind} ${size}${q && !has(it) ? ' dim' : ''}${it.done ? ' done' : ''}${it.live ? ' live' : ''}${over(it, day) ? ' gone' : ''}" data-k="${esc(it.key)}" style="--c:${color(it)};${color(it) === DARK ? '--t:#fff;' : ''}${style}" ${it.move ? 'draggable="true"' : ''} data-item="${esc(it.key)}" data-day="${day}" ${attrs} title="${esc(it.title)}${when ? `, ${esc(when)}` : ''}">
-      ${todo ? P.tick(it) : ''}<button type="button" data-a="open" data-item="${esc(it.key)}" data-day="${day}">${tall ? `<em class="cl-emo">${emo}</em>` : ''}<b>${esc(tall ? name : it.title)}</b>${it.tag ? '<u class="pl-tag">Post date</u>' : ''}${when && size !== 'line' ? `<small>${esc(when)}</small>` : ''}${full && place ? `<span>${esc(place)}</span>` : ''}</button>${call ? `<a class="cl-join" href="${esc(call.url)}" target="_blank" rel="noopener noreferrer" aria-label="Join ${esc(it.title)}" title="Join">${CAM}</a>` : ''}${more}</div>`;
+      ${todo ? P.tick(it) : ''}<button type="button" data-a="open" data-item="${esc(it.key)}" data-day="${day}">${tall ? `<em class="cl-emo">${emo}</em>` : ''}<b>${esc(tall ? name : it.title)}</b>${when && size !== 'line' ? `<small>${esc(when)}</small>` : ''}${full && place ? `<span>${esc(place)}</span>` : ''}</button>${call ? `<a class="cl-join" href="${esc(call.url)}" target="_blank" rel="noopener noreferrer" aria-label="Join ${esc(it.title)}" title="Join">${CAM}</a>` : ''}${more}</div>`;
   }
   const dayName = (day) => esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }));
   const mark = (day) => (P.marked(day) ? '<i class="cl-mark" title="Marked in Calendar"></i>' : '');
@@ -244,13 +244,13 @@ export function calendarPage(P) {
   function options(near) {
     openBox('Calendar view', (form) => {
       const flip = (k, name, on) => `<button type="button" class="it-flip" role="switch" aria-checked="${on}" data-o="${k}"><span>${name}</span><i></i></button>`;
-      const no = gone(), what = () => [['event', 'Events'], ...(P.calState() === 'on' ? [['linked', 'Connected calendar']] : []), ...KINDS, ['idea', 'Post ideas'], ['done', 'Done']].filter(([k]) => !no[k === 'idea' ? 'post' : k]);
+      const no = gone(), what = () => [['event', 'Events'], ...(P.calState() === 'on' ? [['linked', 'Connected calendar']] : []), ...KINDS, ['done', 'Done']].filter(([k]) => !no[k]);
       const draw = () => {
         const s = set();
         form.innerHTML = `<div class="it-top"><h3>Calendar view</h3><button type="button" class="pl-btn ic" data-o="x" aria-label="Close" title="Close">${I.x}</button></div>
           <label class="it-range"><span>Days shown</span><b>${s.n}</b><input type="range" name="n" min="1" max="7" step="1" value="${s.n}" style="--p:${(s.n - 1) / 6}" aria-label="Days shown"></label><div class="it-ticks" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i class="${i < s.n ? 'on' : ''}">${i + 1}</i>`).join('')}</div>
           ${flip('work', 'Weekends', !s.work)}${flip('tall', 'Bigger hours', s.tall)}${flip('allday', 'All-day area', !off('allday'))}
-          <div class="cl-what"><span>Show</span><div role="group" aria-label="Show">${what().map(([k, name]) => `<button type="button" data-w="${k}" aria-pressed="${!off(k)}" ${k === 'idea' && off('post') ? 'disabled' : ''}>${I.check}${name}</button>`).join('')}</div></div>`;
+          <div class="cl-what"><span>Show</span><div role="group" aria-label="Show">${what().map(([k, name]) => `<button type="button" data-w="${k}" aria-pressed="${!off(k)}">${I.check}${name}</button>`).join('')}</div></div>`;
       };
       const change = (v) => {
         const el = P.main().querySelector('.cl-scroll'), top = el && el.scrollTop / HOUR();
@@ -270,7 +270,7 @@ export function calendarPage(P) {
         if (k === 'x') closeItem();
         if (k === 'allday') { change({ mute: off(k) ? set().mute.filter((x) => x !== k) : [...set().mute, k] }); b.setAttribute('aria-checked', String(!off(k))); }
         const w = e.target.closest('[data-w]');
-        if (w) { flipOff(w.dataset.w); P.draw(); for (const x of form.querySelectorAll('[data-w]')) { x.setAttribute('aria-pressed', String(!off(x.dataset.w))); if (x.dataset.w === 'idea') x.disabled = off('post'); } }
+        if (w) { flipOff(w.dataset.w); P.draw(); for (const x of form.querySelectorAll('[data-w]')) x.setAttribute('aria-pressed', String(!off(x.dataset.w))); }
         if (k === 'work' || k === 'tall') { change({ [k]: !set()[k] }); b.setAttribute('aria-checked', String(k === 'work' ? !set().work : set().tall)); }
       });
       form.addEventListener('submit', (e) => e.preventDefault());
@@ -389,8 +389,7 @@ export function calendarPage(P) {
       if (it.kind === 'task') {
         if (day === it.day && time === undefined) return;
         changeTodos((d) => patchTask(d, it.id, { due: day, ...(day && time ? { time } : {}) }));
-      } else if (it.kind === 'post') P.setPost(it.id, day, time);
-      else if (day) {
+      } else if (day) {
         plan.change((d) => {
           const e = d.events.find((x) => x.id === it.id);
           if (!e) return;

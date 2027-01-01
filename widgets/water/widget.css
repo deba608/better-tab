@@ -1,81 +1,54 @@
-/* Water: a tumbler that fills up. The colours of the glass and the water are set here, by theme. */
-.widget.theme-own.type-water { background: radial-gradient(95% 80% at 28% 108%, #a9d8ff, transparent 72%), linear-gradient(165deg, #fdfeff, #e3f0fd); color: #0b2440; border-color: rgba(255,255,255,.75); }
-.type-water .dw { --a: #0a7cff; --edge: 45,110,170; --ground: #2b8df0; }
-.type-water:not(.theme-own) .dw { --edge: 255,255,255; --ground: #1a7fe8; }
+/* Water: a glass for each one of your goal. The glasses (.wg) are also in the planner, which gives them its own colours in today.css. */
+.widget.theme-own.type-water { background: linear-gradient(180deg, #eff3fb, #fcfdff 62%, #fff); color: #0a1a4a; border-color: rgba(255,255,255,.75); }
+.type-water .dw { --a: #2f7bff; --mut: color-mix(in srgb, currentColor 62%, transparent); }
 
-/* ---------- the glass ---------- */
-.dw .wa-glass { flex: none; height: calc(var(--u) * 82); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
-.dw .wa-glass:hover { transform: translateY(calc(var(--u) * -1.2)); }
-.wa-glass svg { height: 100%; width: auto; overflow: visible; }
-.wa-c1 { stop-color: #63c6ff; stop-opacity: .92; }
-.wa-c2 { stop-color: #2496ff; stop-opacity: .95; }
-.wa-c3 { stop-color: #0b5fe6; }
-.wa-t1 { stop-color: #d9f4ff; }
-.wa-t2 { stop-color: #74ccff; }
-.wa-e { stop-color: #0a49b8; stop-opacity: .5; }
-.wa-e0 { stop-color: #0a49b8; stop-opacity: 0; }
-.wa-g1 { stop-color: rgb(var(--edge)); stop-opacity: .3; }
-.wa-g2 { stop-color: #fff; stop-opacity: .55; }
-.wa-g3 { stop-color: #fff; stop-opacity: .22; }
-.widget:not(.theme-own) .wa-g2 { stop-opacity: .2; }
-.widget:not(.theme-own) .wa-g3 { stop-opacity: .06; }
-.wa-f { stop-color: var(--ground); stop-opacity: .5; }
-.wa-side, .wa-rim, .wa-floor, .wa-foot, .wa-thin { fill: none; stroke: rgba(var(--edge),.3); stroke-width: 1.1; stroke-linecap: round; }
-.wa-rim { stroke: #fff; stroke-width: 2; }
-.wa-rim.out { stroke: rgba(var(--edge),.42); stroke-width: 1.3; }
-.wa-mouth { fill: rgba(var(--edge),.05); stroke: rgba(var(--edge),.3); stroke-width: .9; }
-.widget:not(.theme-own) .wa-rim { stroke: rgba(255,255,255,.6); stroke-width: 1.8; }
-.wa-floor { stroke: rgba(255,255,255,.75); stroke-width: 1.6; }
-.wa-foot { stroke: rgba(255,255,255,.8); stroke-width: 1.5; }
-.wa-thin { stroke: rgba(255,255,255,.55); stroke-width: 1.6; }
+/* ---------- the glasses ---------- */
+.wg { --w1: #4cc3f7; --w2: #2f6bff; --rim: #fff; --in: #e4eefb; --sh: 58,70,140; --h1: rgba(66,76,120,.46); --h2: rgba(66,76,120,.27); --h3: rgba(66,76,120,.15); --lip: rgba(255,255,255,.95); --gy: 6px; flex: 1; min-width: 0; min-height: 0; container-type: size; }
+.widget:not(.theme-own) .wg { --rim: rgba(255,255,255,.94); --in: rgba(196,220,255,.5); --sh: 0,0,0; --h1: rgba(0,0,0,.42); --h2: rgba(0,0,0,.27); --h3: rgba(0,0,0,.17); --lip: rgba(255,255,255,.13); }
+.widget:is(.bg-dark, .bg-clear) .wg { --h1: rgba(255,255,255,.08); --h2: rgba(255,255,255,.12); --h3: rgba(255,255,255,.19); --lip: rgba(255,255,255,.16); }
+.type-water .wg { --gy: calc(var(--u) * 6); }
+.wg > div { --g: min(100cqw / var(--cn) * .84, (100cqh - (var(--rn) - 1) * var(--gy)) / var(--rn) * 48 / 66, 74px); display: grid; grid-template-columns: repeat(var(--cn), var(--g)); gap: var(--gy) min((100cqw - var(--cn) * var(--g)) / max(var(--cn) - 1, 1), var(--g) * .62); }
+.wg .wg-b { display: block; width: var(--g); height: calc(var(--g) * 66 / 48); padding: 0; border: 0; border-radius: 5px; background: none; cursor: pointer; }
+.wg svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wg-c1 { stop-color: var(--w1); } .wg-c2 { stop-color: var(--w2); }
+.wg-h1 { stop-color: var(--h1); } .wg-h2 { stop-color: var(--h2); } .wg-h3 { stop-color: var(--h3); }
+.wg-s { stop-color: rgb(var(--sh)); stop-opacity: .34; }
+.wg-lip { fill: none; stroke: var(--lip); stroke-width: 1.4; transform: translateY(.9px); clip-path: inset(50% -2px -3px); }
+.wg-rim { fill: var(--rim); } .wg-in { fill: var(--in); }
+.wg-top { fill: #fff; opacity: .42; } .wg-o { fill: #fff; opacity: .5; } .wg-dim { fill: #0b2a9c; opacity: .13; }
+.wg-g { opacity: 0; transform: translateY(3px); transition: opacity .3s .25s, transform .4s .15s; } .wg-w { transition: transform .8s cubic-bezier(.3,1,.4,1); } .wg-r { transform-origin: 24px 0; }
+.on .wg-g { opacity: 1; transform: none; transition: opacity .18s, transform .5s cubic-bezier(.3,1.5,.5,1); }
+.wg-b:not(.on) svg > path:nth-of-type(2) { transition: opacity .2s; } .wg-b:not(.on):hover svg > path:nth-of-type(2) { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .wg-g, .wg-w { transition: none !important; } }
 
-/* ---------- the water ---------- */
-.wa-lvl { transition: transform 1.1s cubic-bezier(.3,1.15,.4,1); }
-.wa-top { transition: rx 1.1s cubic-bezier(.3,1.15,.4,1); }
-.wa-rock, .wa-idle { transform-origin: 60px 0; }
-.wa-idle { animation: wa-idle 6s ease-in-out infinite; }
-@keyframes wa-idle { 0%, 100% { transform: rotate(-.7deg); } 50% { transform: rotate(.7deg); } }
-.wa-lit { transition: opacity .6s; }
-.wa-glass .none { opacity: 0; }
+/* ---------- how much, and the button ---------- */
+.wa-foot { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 8); }
+.wa-now { min-width: 0; white-space: nowrap; } .wa-now .dw-m { font-size: calc(var(--u) * 7.6); }
+.dw .wa-now b { display: block; margin-top: calc(var(--u) * .5); font-size: calc(var(--u) * 19); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; font-variant-numeric: tabular-nums; } .wa-now b i { margin-left: .2em; font-size: .62em; letter-spacing: -.02em; }
+.dw .wa-now .n5 { font-size: calc(var(--u) * 15); } .dw .wa-now .n6 { font-size: calc(var(--u) * 13); }
+.wa-now span { display: block; margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 7.2); color: var(--mut); }
+.wa-bt { flex: none; display: flex; gap: calc(var(--u) * 4.5); }
+.dw .wa-add { display: grid; place-items: center; width: calc(var(--u) * 23); height: calc(var(--u) * 23); border-radius: 50%; background: #fff; color: var(--a); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 9) rgba(58,70,140,.22), 0 1px 2px rgba(58,70,140,.1); transition: background .2s, box-shadow .2s; }
+.wa-add svg { width: 48%; height: 48%; stroke-width: 2.3; }
+.theme-own .dw .wa-add:hover { background: var(--a); color: #fff; }
+.theme-own .dw .wa-add.soft { background: rgba(66,76,120,.09); color: inherit; box-shadow: none; } .theme-own .dw .wa-add.soft:hover { background: rgba(66,76,120,.17); color: inherit; }
+.widget:not(.theme-own) .dw .wa-add { background: linear-gradient(180deg, #43aefb, #2f6bff); color: #fff; box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 9) rgba(10,40,140,.35); } .widget:not(.theme-own) .dw .wa-add:hover { background: linear-gradient(180deg, #5cbcff, #4a80ff); }
+.widget:not(.theme-own) .dw .wa-add.soft { background: rgba(255,255,255,.14); box-shadow: none; } .widget:not(.theme-own) .dw .wa-add.soft:hover { background: rgba(255,255,255,.24); }
 
-/* ---------- the rest ---------- */
-.wa-main { flex: 1; min-height: 0; display: flex; align-items: center; gap: calc(var(--u) * 12); }
-.wa-main .wa-now { flex: 1; min-width: 0; }
-.type-water .dw .dw-n { margin-bottom: calc(var(--u) * 3) !important; font-size: calc(var(--u) * 32); font-weight: 650; letter-spacing: -.055em; }
-.type-water .dw .dw-n small { font-weight: 500; letter-spacing: -.01em; }
-.wa-bt { display: flex; align-items: center; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 9); }
-.wa-bt .dw-pill { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 16) !important; }
-.wa-bt .dw-pill svg { width: calc(var(--u) * 7); height: calc(var(--u) * 7); stroke-width: 2.4; }
-.dw .wa-undo { flex: none; display: grid; place-items: center; width: calc(var(--u) * 16); height: calc(var(--u) * 16); border-radius: 50%; }
-.wa-undo svg { width: 48%; height: 48%; stroke-width: 2.2; }
-.dw .wa-bt :is(.dw-pill, .wa-undo) { transition: background .2s, filter .2s; }
-.theme-own .dw .wa-bt :is(.dw-pill, .wa-undo) { background: rgba(255,255,255,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 3px rgba(20,70,130,.12); }
-.theme-own .dw .wa-bt :is(.dw-pill, .wa-undo):hover:not(:disabled) { background: #fff; }
-.widget:not(.theme-own) .dw .wa-bt :is(.dw-pill, .wa-undo) { background: rgba(255,255,255,.13); }
-.widget:not(.theme-own) .dw .wa-bt :is(.dw-pill, .wa-undo):hover:not(:disabled) { background: rgba(255,255,255,.22); }
-.widget.type-water .dw .wa-bt .dw-pill:first-child { background: linear-gradient(180deg, #2b9bff, #0a72f5); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 8px rgba(10,110,240,.3); }
-.widget.type-water .dw .wa-bt .dw-pill:first-child:hover { filter: brightness(1.07); }
+.dw .wa-add:disabled { opacity: .4; pointer-events: none; }
+/* Small: the amount in one line, the buttons in a row below it */
+.size-2x2 .wa-foot { flex-direction: column; align-items: stretch; gap: calc(var(--u) * 5); margin-top: calc(var(--u) * 6); } .size-2x2 .wa-now { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; }
+.size-2x2 .dw .wa-now b:nth-child(n) { margin: 0; font-size: calc(var(--u) * 12); line-height: 1.1; letter-spacing: -.035em; } .size-2x2 .wa-now b i { font-size: .72em; } .size-2x2 .wa-now .dw-m { font-size: calc(var(--u) * 7); }
+.size-2x2 .wa-bt { gap: calc(var(--u) * 4); } .size-2x2 .dw .wa-add { width: calc(var(--u) * 19); height: calc(var(--u) * 19); border-radius: 99px; } .size-2x2 .dw .wa-add:last-child { flex: 1; } .size-2x2 .wa-add svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
 
-/* Small: the number, and the glass beside it */
-.wa-num { position: absolute; left: calc(var(--u) * 11); top: calc(var(--u) * 10); pointer-events: none; }
-.dw .wa-num b { display: block; font-size: calc(var(--u) * 32); font-weight: 650; letter-spacing: -.055em; line-height: .95; font-variant-numeric: tabular-nums; }
-.dw .wa-num .n2 { font-size: calc(var(--u) * 21); line-height: 1.1; }
-.dw .wa-num .n3 { font-size: calc(var(--u) * 17); line-height: 1.2; }
-.dw .wa-num .n4 { font-size: calc(var(--u) * 13.5); line-height: 1.3; }
-.wa-num span { display: block; margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 7.6); color: var(--mut); }
-.size-2x2 .dw > .wa-glass { position: absolute; right: calc(var(--u) * 8); bottom: calc(var(--u) * 7); height: calc(var(--u) * 76); }
+/* Wide: the glasses at the right */
+.size-4x2.type-water .dw { flex-direction: row-reverse; gap: calc(var(--u) * 12); }
+.size-4x2 .wa-foot { flex: none; width: 41%; margin: 0; flex-direction: column; align-items: stretch; justify-content: space-between; }
+.size-4x2 .dw .wa-now b { font-size: calc(var(--u) * 24); } .size-4x2 .dw .wa-now .n6 { font-size: calc(var(--u) * 19); }
+.size-4x2 .dw .wa-add { width: calc(var(--u) * 21.5); height: calc(var(--u) * 21.5); } .size-4x2 .wg { display: grid; align-items: center; justify-items: end; }
+.size-2x4 .wa-foot { flex-wrap: wrap; row-gap: calc(var(--u) * 9); } .size-2x4 .wa-now { width: 100%; } .size-2x4 .wa-bt { width: 100%; justify-content: space-between; } .size-2x4 .wg { --gy: calc(var(--u) * 7); }
+.size-2x4 .dw .wa-now b { font-size: calc(var(--u) * 24); } .size-2x4 .dw .wa-now .n5 { font-size: calc(var(--u) * 21); } .size-2x4 .dw .wa-now .n6 { font-size: calc(var(--u) * 18); }
+.size-4x4 .dw .wa-now b { font-size: calc(var(--u) * 28); } .size-4x4 .dw .wa-now .n6 { font-size: calc(var(--u) * 24); } .size-4x4 .wa-now .dw-m { font-size: calc(var(--u) * 9); } .size-4x4 .wa-now span { font-size: calc(var(--u) * 8.6); } .size-4x4 .dw .wa-add { width: calc(var(--u) * 26); height: calc(var(--u) * 26); } .size-4x4 .wg { --gy: calc(var(--u) * 10); } .size-4x4 .wg > div { justify-content: space-between; }
 
-.size-2x4 .wa-main { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 0; }
-.size-2x4 .wa-main .wa-now { flex: none; }
-.size-2x4 .wa-glass { align-self: center; margin-top: calc(var(--u) * 5); height: calc(var(--u) * 102); }
-.size-2x4 .wa-bt .dw-pill { flex: 1; padding: 0 !important; }
-.size-2x4 .wa-bt .dw-pill svg { display: none; }
-.size-2x4 .wa-bt { gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 7); }
-.size-4x4 .wa-glass { height: calc(var(--u) * 148); }
-.size-4x4 .wa-main { gap: calc(var(--u) * 14); }
-.size-4x4.type-water .dw .dw-n { font-size: calc(var(--u) * 50); }
-.size-4x4.type-water .dw .dw-n small { display: block; margin: calc(var(--u) * 3) 0 0; font-size: calc(var(--u) * 8.6); }
-.size-4x4 .wa-bt { flex-wrap: wrap; }
-
-/* on Clear there is no card behind the buttons */
-.bg-clear .dw .wa-bt :is(.dw-pill + .dw-pill, .wa-undo) { background: rgba(12,16,20,.4) !important; }
+/* on Clear there is no card behind them */
+.bg-clear .dw .wa-add.soft { background: rgba(12,16,20,.4) !important; }

@@ -39,7 +39,7 @@ export function createSettings(P, env, own) {
       ${twice.length ? `<div class="pg-h"><b>Use the one from</b></div>${twice.map(([t, c]) => row(WIDGET_TYPES[t].name, `<button type="button" class="pl-btn" data-a="use" data-v="${t}">${esc(c.find((x) => x.w === env.widget(t))?.label || '')}</button>`)).join('')}` : ''}
       <div class="pg-h"><b>Keep it safe</b></div>${row('Backup', '<span class="pl-two"><button type="button" class="pl-btn" data-a="sback">Save a copy</button><button type="button" class="pl-btn" data-a="srest">Bring back</button></span>')}
       ${row('Keyboard shortcuts', '<button type="button" class="pl-btn" data-a="skeys">Show</button>')}${row('These settings', '<button type="button" class="pl-btn" data-a="sfresh">Start over</button>')}</div></section>`;
-    return `<div class="pg se"><section class="pg-board se-top"><header class="pg-top"><h1>Settings</h1></header><div class="se-hues" role="radiogroup" aria-label="Theme">${TINTS.map(([k, n]) => `<button type="button" role="radio" data-a="stint" data-v="${k}" aria-checked="${s.tint === k}"><i data-tint="${k}"></i><b>${n}</b></button>`).join('')}</div></section>${look}${pages}${more}</div>`;
+    return `<div class="pg se"><section class="pg-board se-top"><header class="pg-top"><h1>Settings</h1><div class="se-hues" role="radiogroup" aria-label="Theme"><span>${TINTS.find(([k]) => k === s.tint)[1]}</span>${TINTS.map(([k, n]) => `<button type="button" role="radio" data-a="stint" data-v="${k}" aria-checked="${s.tint === k}" aria-label="${n}" title="${n}" style="--dot:var(--hue-${k})"></button>`).join('')}</div></header></section>${look}${pages}${more}</div>`;
   }
   /** Puts page k in place of page `at`. */
   function place(k, at) {

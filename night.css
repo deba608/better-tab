@@ -6,33 +6,40 @@ body:not(.pl-light), body:not(.pl-light) [data-tint="lavender"] { --bg-d: radial
 body:not(.pl-light)[data-tint="pink"], body:not(.pl-light) [data-tint="pink"] { --bg-d: radial-gradient(66% 84% at 100% 34%, #dc6f88, #a8486699 40%, #a8486600 80%), radial-gradient(58% 60% at 4% 100%, #7a4a8c, #7a4a8c00 78%), linear-gradient(120deg, #1f1232, #2f1838 50%, #451d3c); }
 body:not(.pl-light)[data-tint="meadow"], body:not(.pl-light) [data-tint="meadow"] { --bg-d: radial-gradient(50% 46% at 62% 0%, #4a6f92, #35557188 44%, #35557100 80%), radial-gradient(70% 60% at 100% 100%, #3f7a4e, #3f7a4e00 78%), linear-gradient(174deg, #14233a, #172d3c 44%, #18332f 78%, #1c3c2b); }
 body:not(.pl-light)[data-tint="mist"], body:not(.pl-light) [data-tint="mist"] { --bg-d: radial-gradient(48% 52% at 84% 0%, #6d97da, #45699f99 42%, #45699f00 80%), radial-gradient(60% 50% at 10% 100%, #3a4c8c, #3a4c8c00 78%), linear-gradient(176deg, #0f1a38, #15244a 40%, #1c3059 76%, #253f6c); }
-body:not(.pl-light)[data-tint="cafe"], body:not(.pl-light) [data-tint="cafe"] { --bg-d: radial-gradient(90% 70% at 60% 112%, #4a64ae, #33478499 42%, #33478400 80%), radial-gradient(44% 46% at 100% 0%, #41507f, #41507f00 78%), linear-gradient(#0d1129, #141b3b 55%, #1c2750); }
 body:not(.pl-light)[data-tint="aurora"], body:not(.pl-light) [data-tint="aurora"] { --bg-d: radial-gradient(80% 44% at 76% 0%, #34c990, #22946d99 44%, #22946d00 82%), radial-gradient(52% 66% at 100% 78%, #6458d8, #6458d800 78%), radial-gradient(60% 50% at 26% 60%, #1c8a90cc, #1c8a9000 78%), linear-gradient(165deg, #08181f, #0a2226 55%, #061014); }
 body:not(.pl-light)[data-tint="mocha"], body:not(.pl-light) [data-tint="mocha"] { --bg-d: radial-gradient(56% 76% at 100% 62%, #d9692c, #9a451f99 40%, #9a451f00 80%), radial-gradient(54% 52% at 10% 0%, #45384e, #45384e00 78%), linear-gradient(150deg, #1d1412, #29190f 50%, #180f0b); }
 body:not(.pl-light)[data-tint="mono"], body:not(.pl-light) [data-tint="mono"] { --bg-d: radial-gradient(58% 74% at 98% 0%, #2f5f94, #1d3b5c99 42%, #1d3b5c00 80%), radial-gradient(54% 60% at 4% 100%, #7a481c, #4a2c1488 42%, #4a2c1400 80%), radial-gradient(46% 44% at 64% 100%, #123a38, #123a3800 80%), linear-gradient(200deg, #131c28, #0f141c 50%, #15110f); }
 
 /* ---------- dark glass ---------- */
 body.planner:not(.pl-light) {
-  --shine: inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 1px rgba(255,255,255,.075), inset 0 26px 34px -30px rgba(255,255,255,.4);
-  --smoke: color-mix(in srgb, var(--t-night) 50%, transparent);
-  --lit: 0 0 26px -3px color-mix(in srgb, var(--t-acc) 62%, transparent);
+  /* Frosted glass: a light, see-through veil with one even hairline, and light caught in two opposite corners. Nothing runs along the top. */
+  --shine: inset 0 0 0 1px rgba(255,255,255,.085), inset 4px 4px 3px -4px rgba(255,255,255,.34), inset -4px -4px 3px -4px rgba(255,255,255,.18);
+  --float: 0 20px 48px -26px rgba(0,0,0,.6);
+  --smoke: color-mix(in srgb, color-mix(in oklab, var(--t-mid) 45%, #fff) 10%, transparent);
+  /* Light falls below what's lit, wide and soft, instead of a ring round it. */
+  --lit: 0 8px 26px -8px color-mix(in srgb, var(--t-acc) 55%, transparent);
+  --frost: blur(22px) saturate(180%) brightness(1.08);
 }
-body.planner .pl:not(.light) { --glass: rgba(255,255,255,.085); --pop: color-mix(in srgb, var(--t-night) 58%, transparent); }
+body.planner .pl:not(.light) { --glass: rgba(255,255,255,.09); --pop: color-mix(in srgb, var(--t-night) 58%, transparent); }
 body.planner .pl:not(.light) :is(.pg-board:not(.full), .ct-board, .pl-rail, .pl-apps, .pl-glass, .pl-days, .vibe, .pl-tool) { box-shadow: var(--shine); }
 body.planner .pl:not(.light) :is(.pg-card, .cl-panel, .pl-w.widget.theme-own) { background: var(--smoke) !important; }
 body.planner .pl:not(.light) .fo-hero.full .fo-stage { background: none !important; box-shadow: none; }
 body.planner .pl:not(.light) :is(.pg-card, .cl-panel) { box-shadow: var(--shine); }
-body.planner .pl:not(.light) .pl-w.widget.theme-own { box-shadow: var(--shine), 0 14px 40px -12px rgba(0,0,0,.45) !important; }
+body.planner .pl:not(.light) .pl-w.widget.theme-own { box-shadow: var(--shine), var(--float) !important; }
 /* What opens on top is frosted. */
-body.planner:not(.pl-light) :is(.pl-pop, .pl-menu, .td-pop, .pl-panel, .pl-hint) { background: color-mix(in srgb, var(--t-night) 48%, transparent); backdrop-filter: blur(34px) saturate(170%); box-shadow: var(--shine), 0 24px 70px rgba(0,0,0,.5); }
+body.planner:not(.pl-light) :is(.pl-pop, .pl-menu, .td-pop, .pl-panel, .pl-hint) { background: color-mix(in srgb, var(--t-night) 48%, transparent); backdrop-filter: blur(40px) saturate(190%) brightness(1.06); box-shadow: var(--shine), 0 30px 80px -10px rgba(0,0,0,.5); }
 
-body.planner .pl:not(.light) .pl-slot > .widget { filter: none; background: var(--smoke); backdrop-filter: none; border-color: transparent; box-shadow: var(--shine), 0 14px 40px -12px rgba(0,0,0,.45); }
+body.planner .pl:not(.light) .pl-slot > .widget { filter: none; background: var(--smoke); backdrop-filter: none; border-color: transparent; box-shadow: var(--shine), var(--float); }
 
 /* ---------- coloured glass ---------- */
+body.planner .pl:not(.light) :is(.pc, .pg-tile, .ct-box, .ct-card, .ct-day, .he-card, .go-card, .ha-card, .pl-ev, .go-away .first) {
+  --tinted: inset 0 0 0 1px color-mix(in srgb, color-mix(in oklab, var(--c) 45%, #fff) 14%, transparent), inset 4px 4px 3px -4px color-mix(in srgb, color-mix(in oklab, var(--c) 40%, #fff) 50%, transparent), inset -4px -4px 3px -4px color-mix(in srgb, color-mix(in oklab, var(--c) 40%, #fff) 28%, transparent), inset -40px -44px 70px -54px color-mix(in srgb, var(--c) 72%, transparent);
+  --veil: color-mix(in srgb, color-mix(in oklab, var(--c) 45%, #fff) 11%, transparent); /* a coloured card: clear glass, with its colour as light inside one corner */
+}
 body.planner .pl:not(.light) :is(.pg-tile, .ct-box, .ct-card, .he-card, .go-card, .ha-card, .pl-ev:not(.task, .done, .gone), .go-away .first) {
   --p-ink: #fbfaff; --ink-on: #fbfaff; --k: #fbfaff; --t: #fbfaff !important; color: #fbfaff;
-  background: color-mix(in srgb, color-mix(in oklab, var(--c) 38%, var(--t-night)) 66%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c) 70%, #fff0), inset 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent), inset 0 26px 34px -30px color-mix(in srgb, var(--c) 80%, #fff), 0 12px 34px -14px color-mix(in srgb, var(--c) 60%, transparent);
+  background: var(--veil);
+  box-shadow: var(--tinted), var(--float);
 }
 body.planner .pl:not(.light) .ct-card { --k: 255,255,255; }
 body.planner .pl:not(.light) .ha-card:not(.done) { background: rgba(255,255,255,.07); box-shadow: var(--shine); }
@@ -43,11 +50,11 @@ body.planner .pl:not(.light) :is(.he-b, .he-cups button, .he-pills button, .he-r
 body.planner .pl:not(.light) :is(.he-b, .he-cups button, .he-pills button, .go-ok, .ct-done, .go-card .pl-ic, .go-foot button):hover:not(:disabled) { background: rgba(255,255,255,.26); color: #fff; }
 body.planner .pl:not(.light) .he-pills .on { background: rgba(255,255,255,.28); }
 body.planner .pl:not(.light) :is(.go-ok[aria-checked="true"], .he-pills .on > i, .ha-card.done .ha-ring, .ct-box > span svg) { background: var(--c); color: var(--t-night); } body.planner .pl:not(.light) .he-pills i svg { color: var(--t-night); }
-body.planner .pl:not(.light) .ha-card.done .ha-ring { box-shadow: 0 0 18px -2px var(--c) !important; }
+body.planner .pl:not(.light) .ha-card.done .ha-ring { box-shadow: 0 6px 16px -6px var(--c) !important; }
 body.planner .pl:not(.light) .go-foot small.late { background: rgba(255,255,255,.18); color: #fbfaff; }
 body.planner .pl:not(.light) .done .ha-e { background: rgba(255,255,255,.16); }
 body.planner .pl:not(.light) .ha-card::before { background: color-mix(in srgb, var(--c) 26%, transparent); }
-body.planner .pl:not(.light) .ha-card.done { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent), 0 10px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
+body.planner .pl:not(.light) .ha-card.done { box-shadow: var(--tinted), var(--float); }
 body.planner .pl:not(.light) :is(.pl-ev, .ct-card) .pl-tag { background: rgba(255,255,255,.2); }
 body.planner .pl:not(.light) .he-sea { background: color-mix(in srgb, var(--p-sea) 62%, transparent); } body.planner .pl:not(.light) .he-sea svg { fill: color-mix(in srgb, var(--p-sea) 62%, transparent); }
 /* the calendar's own surfaces */
@@ -60,22 +67,34 @@ body.planner .pl:not(.light) :not(.sliding) > .cl-times, body.planner .pl:not(.l
 /* ---------- glow ---------- */
 body.planner .pl:not(.light) :is(.pl-thumb, .fo-go, .cl-add, .pl-add) { box-shadow: var(--lit); }
 body.planner .pl:not(.light) .pl-strip::before { box-shadow: var(--lit); } /* the shape that slides under the day, not the day's own square */
-body.planner .pl:not(.light) .pg-seg::before { box-shadow: 0 0 18px -3px color-mix(in srgb, var(--t-acc) 60%, transparent); }
-body.planner:not(.pl-light) .pl-flip[aria-checked="true"] { box-shadow: 0 0 16px -2px color-mix(in srgb, var(--flip) 75%, transparent); }
-body.planner .pl:not(.light) :is(.pg-tile, .ct-box, .he-card:not(.ask), .go-card) strong { color: color-mix(in srgb, var(--c) 45%, #fff); text-shadow: 0 0 26px color-mix(in srgb, var(--c) 75%, transparent); }
+body.planner .pl:not(.light) .pg-seg::before { box-shadow: 0 6px 18px -7px color-mix(in srgb, var(--t-acc) 60%, transparent); }
+body.planner:not(.pl-light) .pl-flip[aria-checked="true"] { box-shadow: 0 5px 14px -5px color-mix(in srgb, var(--flip) 70%, transparent); }
+body.planner .pl:not(.light) :is(.pg-tile, .ct-box, .he-card:not(.ask), .go-card) strong { color: color-mix(in srgb, var(--c) 45%, #fff); text-shadow: 0 0 34px color-mix(in srgb, var(--c) 38%, transparent); }
 body.planner .pl .fo-arc { filter: drop-shadow(0 3px 9px color-mix(in srgb, var(--dial) 45%, transparent)); }
 body.planner .pl:not(.light) .fo-arc { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--dial) 65%, transparent)); }
 body.planner .pl:not(.light) .ha-two i { background: color-mix(in srgb, var(--c) calc(18% + var(--f) * 82%), transparent); }
 /* bars and rings that show how far you are */
-body.planner .pl:not(.light) :is(.pg-tile, .he-card) .pg-fill::before, body.planner .pl:not(.light) .ct-box .ct-segs i.on, body.planner .pl:not(.light) .pg-tile :is(.fo-run, .ct-segs) i.on, body.planner .pl:not(.light) .ha-card.done .ha-dots .on { background: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 80%, transparent); }
-body.planner .pl:not(.light) .go-bar { color: color-mix(in srgb, var(--c) 85%, #fff); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent)); }
+body.planner .pl:not(.light) :is(.pg-tile, .he-card) .pg-fill::before, body.planner .pl:not(.light) .ct-box .ct-segs i.on, body.planner .pl:not(.light) .pg-tile :is(.fo-run, .ct-segs) i.on, body.planner .pl:not(.light) .ha-card.done .ha-dots .on { background: var(--c); box-shadow: 0 3px 12px -2px color-mix(in srgb, var(--c) 55%, transparent); }
+body.planner .pl:not(.light) .go-bar { color: color-mix(in srgb, var(--c) 85%, #fff); filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--c) 45%, transparent)); }
 body.planner .pl:not(.light) .ha-cell.r::before { clip-path: inset(-20px -1px -20px -20px); } body.planner .pl:not(.light) .ha-cell.l::before { clip-path: inset(-20px -20px -20px -1px); } body.planner .pl:not(.light) .ha-cell.l.r::before { clip-path: inset(-20px -1px); } /* one glow round a run of days */
-body.planner .pl:not(.light) .ha-cell::before { background: color-mix(in oklab, var(--c) 86%, var(--t-night)); box-shadow: 0 0 20px -4px color-mix(in srgb, var(--c) 70%, transparent); }
+body.planner .pl:not(.light) .ha-cell::before { background: color-mix(in oklab, var(--c) 86%, var(--t-night)); box-shadow: 0 6px 18px -7px color-mix(in srgb, var(--c) 65%, transparent); }
 body.planner .pl:not(.light) .mn-goal::before { background: color-mix(in srgb, var(--c) 42%, transparent); }
-body.planner .pl:not(.light) .pl-tick[aria-checked="true"] { box-shadow: 0 0 14px -2px color-mix(in srgb, var(--t-mid) 90%, #fff); }
+body.planner .pl:not(.light) .pl-tick[aria-checked="true"] { box-shadow: none; }
 /* the week in Content */
 body.planner .pl:not(.light) .ct-card.wk-c.in-posted { --panel: var(--t-night); background: rgba(255,255,255,.07); box-shadow: none; } body.planner .pl:not(.light) .ct-card.wk-c.in-posted b svg { background: var(--c); }
 body.planner .pl:not(.light) .ct-chip.posted { background: rgba(255,255,255,.06); box-shadow: none; } body.planner .pl:not(.light) .ct-chip.posted svg { background: var(--c); color: var(--t-night); }
-body.planner .pl:not(.light) .vibe:not(.no) { color: var(--t, #1c1626); box-shadow: 0 0 18px -3px color-mix(in srgb, var(--c) 75%, transparent); }
+body.planner .pl:not(.light) .vibe:not(.no) { color: var(--t, #1c1626); box-shadow: 0 6px 16px -7px color-mix(in srgb, var(--c) 70%, transparent); }
 body.planner .pl:not(.light) :is(.wk-head, .wk-cell).has { background: color-mix(in srgb, var(--c) 6%, transparent); } body.planner .pl:not(.light) :is(.wk-head, .wk-cell).has.now { background: color-mix(in srgb, var(--c) 12%, transparent); }
-body.planner .pl:not(.light) .pc :is(.pc-sup, .pc-sup-l) i { color: var(--t-night); }
+/* posts and ideas in the month: coloured glass as well */
+body.planner .pl:not(.light) .ct-chip:not(.posted) { --t: #fbfaff !important; background: color-mix(in srgb, var(--c) 36%, transparent); } body.planner .pl:not(.light) .ct-chip:not(.posted):hover { background: color-mix(in srgb, var(--c) 46%, transparent); }
+body.planner .pl:not(.light) .ct-day.full { --t: #fbfaff !important; background: color-mix(in srgb, color-mix(in oklab, var(--c) 75%, #fff) 30%, transparent); box-shadow: var(--tinted); } body.planner .pl:not(.light) .ct-day.full .ct-chip { background: none; }
+body.planner .pl:not(.light) .ct-day:not(.full) { box-shadow: none; background: rgba(255,255,255,.035); } body.planner .pl:not(.light) .ct-day:not(.full):hover { background: rgba(255,255,255,.07); } body.planner .pl:not(.light) .ct-day.now:not(.full) { background: rgba(255,255,255,.11); }
+
+/* ---------- frosted: what lies on the moving picture ---------- */
+body.planner .pl:not(.light) :is(.pl-tools > .pl-tool, .hq-bar > *) { background: color-mix(in srgb, color-mix(in srgb, var(--t-night) 70%, #fff) 30%, transparent); backdrop-filter: var(--frost); box-shadow: var(--shine), 0 10px 30px -14px rgba(0,0,0,.55); }
+body.planner:not(.pl-light).pl-pic #plannerBtn { background: color-mix(in srgb, color-mix(in srgb, var(--t-night) 70%, #fff) 30%, transparent); color: #fff; backdrop-filter: var(--frost); box-shadow: var(--shine), 0 10px 30px -14px rgba(0,0,0,.55); }
+body.planner .pl:not(.light) :is(.pl-tools > .pl-tool:not(.pl-theme):hover, .hq-bar > .pl-tool:hover) { background: color-mix(in srgb, color-mix(in srgb, var(--t-night) 40%, #fff) 32%, transparent); }
+body.planner .pl:not(.light) .hq-bar > .pl-ask:focus-within { box-shadow: var(--shine), inset 0 0 0 1.5px rgba(255,255,255,.4), 0 10px 30px -14px rgba(0,0,0,.55); }
+body.planner .pl:not(.light) .hq-bar > .pl-edit-b.done { background: var(--act); }
+body.planner.pl-pic .pl:not(.light) .hq-bar > * { backdrop-filter: blur(22px) saturate(160%) brightness(.8); } /* some pictures are bright down there at night */
+body.planner .pl.still:not(.light) .hq-bar > * { backdrop-filter: none; } /* nothing moves behind them then, and it would jump at the end of a change of look */

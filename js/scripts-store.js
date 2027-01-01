@@ -81,7 +81,7 @@ export function markPosted(id, to = 'done') {
 }
 /** Makes a post for a script that has none. */
 export function makePost(id) {
-  const s = scriptOf(id), p = newPost({ title: titleOf(s), stage: { ready: 'write', done: 'ready' }[s.stage] || 'idea', c: s.c }, content.get().list, content.get().last);
+  const s = scriptOf(id), p = newPost({ title: titleOf(s), stage: s.stage === 'done' ? 'ready' : 'write', c: s.c }, content.get().list, content.get().last);
   content.change((d) => { if (!d.list.some((x) => x.id === p.id)) d.list.push(structuredClone(p)); });
   patchScript(id, (x) => { x.post = p.id; }, false);
   return p.id;

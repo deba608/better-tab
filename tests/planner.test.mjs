@@ -116,15 +116,16 @@ test('a day in the journal keeps its lists and what lies on it', () => {
   assert.equal(journalWords(days['2026-12-30']), 'Lake');
 });
 
-test('the planner has eight themes, each with its own gradient', async () => {
+test('the planner has seven themes, each with its own gradient', async () => {
   const css = (await import('node:fs')).readFileSync(new URL('../gradients.css', import.meta.url), 'utf8');
-  assert.equal(TINTS.length, 8);
+  assert.equal(TINTS.length, 7);
   for (const [k] of TINTS) { assert.match(css, new RegExp(`\\[data-tint="${k}"\\]`)); assert.equal(cleanPlanner({ tint: k }).tint, k); }
   assert.equal(cleanPlanner({ tint: 'nope' }).tint, 'lavender');
   assert.equal(cleanPlanner({}).tint, 'lavender');
   assert.equal(cleanPlanner({ tint: 'ocean' }).tint, 'mist'); // names from before
   assert.equal(cleanPlanner({ tint: 'olive' }).tint, 'meadow');
-  for (const v of ['--bg-l', '--bg-d', '--t-glass']) assert.equal(css.match(new RegExp(`^  ${v}: `, 'gm')).length, 8);
+  assert.equal(cleanPlanner({ tint: 'cafe' }).tint, 'lavender'); // gone
+  for (const v of ['--bg-l', '--bg-d', '--t-glass']) assert.equal(css.match(new RegExp(`^  ${v}: `, 'gm')).length, 7);
 });
 
 test('habits keep their colour, emoji and time of day, and know their best run', async () => {
@@ -156,5 +157,5 @@ test('a card on Today lies where it was put, and none lie on each other', async 
   // a big one half in sight, the day as wide as half, and the one in hand goes first
   const big = placeCards([{ w: 1, h: 1, at: [2, 4] }, { w: 2, h: 2, at: [2, 4] }], { cols: 6, day: 2, first: 1 });
   assert.deepEqual(big[1], { r: 2, c: 4, w: 2, h: 2 }); assert.deepEqual([Math.abs(big[0].r - 2) + Math.abs(big[0].c - 4)], [1]);
-  assert.deepEqual(cleanPlanner({ v: 4, spots: { '6:2': { brain: [2, 3], nope: [1, 1], water: [0, 1] }, x: {} } }).spots, { '6:2': { brain: [2, 3] } });
+  assert.deepEqual(cleanPlanner({ v: 4, spots: { '6:2:s': { brain: [1, 3] }, '6:2': { brain: [2, 3], nope: [1, 1], water: [0, 1] }, x: {} } }).spots, { '6:2:s': { brain: [1, 3] }, '6:2': { brain: [2, 3] } });
 });

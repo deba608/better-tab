@@ -2,7 +2,7 @@
 // (To-do's tasks, the connected calendar, each widget's own), plus what only a planner needs: its own events,
 // habits, goals for the year and a journal (js/plan-store.js). Look: planner.css.
 // The bar at the left: planner-bar.js. Calendar page: planner-calendar.js. Popup: planner-item.js.
-import { esc, clock, clamp, ymd, addDays, dateOf, uid, minsOf, hhmm, nowMins, morph, plural, calm, I, ico, confetti } from './widget-kit.js';
+import { esc, clock, clamp, ymd, addDays, dateOf, uid, minsOf, hhmm, nowMins, morph, plural, calm, I, ico } from './widget-kit.js';
 import { toggleTask, dayName, addTask, newTask, sortTasks, taskOf, restoreTasks, patchTask } from './todo-core.js';
 import { loadTodos, todos, changeTodos, watchTodos } from './todo-store.js';
 import { openMenu } from './todo-pop.js';
@@ -52,6 +52,7 @@ const PAGES = [
   ['journal', 'Journal', ico('<path d="M6 3.5h10.5a2 2 0 0 1 2 2v15H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5h11M9 8h6"/>')],
   ['money', 'Money', ico('<path d="M4.5 8.5v8.3a2.2 2.2 0 0 0 2.2 2.2H18a1.5 1.5 0 0 0 1.5-1.5V10A1.5 1.5 0 0 0 18 8.5H6.2a1.7 1.7 0 0 1 0-3.4H17"/><circle cx="15.8" cy="13.7" r=".6" fill="currentColor"/>')],
   ['goals', 'Goals', ico('<path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/>')],
+  ['ai', 'AI Integration', ico('<path d="M10.5 5.5c.7 4 2 5.3 6 6-4 .7-5.3 2-6 6-.7-4-2-5.3-6-6 4-.7 5.3-2 6-6zM18 3.5v4M16 5.5h4M18 16v4M16 18h4"/>')],
   ['settings', 'Settings', SETTINGS],
 ];
 const CAM = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="M17 10.5l3.3-2.4a.45.45 0 0 1 .7.4v7a.45.45 0 0 1-.7.4L17 13.5z"/></svg>';
@@ -129,12 +130,14 @@ export function createPlanner(root, env) {
   const tick = (it) => `<button type="button" class="pl-tick" role="checkbox" aria-checked="${it.done}" aria-label="Done: ${esc(it.title)}" data-a="${{ post: 'ctick', bill: 'btick' }[it.kind] || 'tick'}" data-id="${it.id}" data-day="${it.day}">${I.check}</button>`;
   const lineOf = (it) => (it.kind === 'count' ? '#d5d8e0' : tintOf(plan.get(), it));
   const ends = (it) => (it.live ? `Now, until ${clock(it.to || hhmm(minsOf(it.time) + 60))}` : it.time ? `${clock(it.time)}${it.to && !isTodo(it) ? ` - ${clock(it.to)}` : ''}` : isTodo(it) ? it.sum || '' : 'All day');
-  const rowOf = (it, day, when = ends(it), cls = '') => `<div class="pl-row ${it.kind}${it.done ? ' done' : ''}${it.live ? ' live' : ''}${cls}" data-k="${esc(it.key)}" ${isTodo(it) && !it.c ? '' : `style="--c:${it.tag ? it.c : lineOf(it)}"`} ${it.move ? 'draggable="true"' : ''} data-item="${esc(it.key)}" data-day="${day}">${isTodo(it) ? tick(it) : '<i class="pl-line"></i>'}<button type="button" class="pl-row-t" data-a="open" data-item="${esc(it.key)}" data-day="${day}"><b>${esc(it.title)}</b>${it.tag ? '<u class="pl-tag">Post date</u>' : ''}${when ? `<span>${esc(when)}</span>` : ''}</button></div>`;
+  const rowOf = (it, day, when = ends(it), cls = '') => `<div class="pl-row ${it.kind}${it.done ? ' done' : ''}${it.live ? ' live' : ''}${cls}" data-k="${esc(it.key)}" ${isTodo(it) && !it.c ? '' : `style="--c:${it.tag ? it.c : lineOf(it)}"`} ${it.move ? 'draggable="true"' : ''} data-item="${esc(it.key)}" data-day="${day}">${isTodo(it) ? tick(it) : '<i class="pl-line"></i>'}<button type="button" class="pl-row-t" data-a="open" data-item="${esc(it.key)}" data-day="${day}"><b>${esc(it.title)}</b>${it.tag ? `<u class="pl-tag">${it.idea ? 'Idea' : it.done ? 'Posted' : day === ymd() ? 'Post today' : 'Post'}</u>` : ''}${when ? `<span>${esc(when)}</span>` : ''}</button></div>`;
   const taskRow = (t) => rowOf(taskItem(t), t.due || today, t.due && t.due < today ? dayName(t.due, today, 'short') : undefined);
   const callOf = (it) => (it.kind === 'linked' ? callIn(`${it.ev.loc} ${it.ev.url}`) : it.kind === 'event' ? callIn(it.place || '') : null);
   const add = (a, name, more = '') => `<button type="button" class="pl-add" data-a="${a}" ${more} aria-label="${name}" title="${name}">${I.plus}</button>`;
   const P = { st, index, first, marked, tick, taskRow, lineOf, at, box, set: (v) => { Object.assign(st(), v); env.save(); }, toast, draw: () => draw(), go: (k) => go(k), calState: () => cal.state, dark: () => isDark(), timer: () => focus.hear(), setPost: (...a) => posts.setDay(...a), callOf, find, main: () => main, taskMenu: (id) => itemMenu(taskItem(taskOf(todos(), id))), setUp: (t) => setUp(t, root) };
-  const calendar = calendarPage(P), board = createBoard({ toast, draw: () => draw() }), posts = createContent(P), cash = createMoney(P, env), focus = createFocus(P, env), habits = createHabits(P), health = createHealth(P, env), aims = createGoals(P, env), diary = createJournal({ ...P, top: (...a) => top(...a), steps: (...a) => steps(...a), short: (d) => short(d), weekday: (d) => weekday(d) });
+  // Posts have a calendar of their own on Content, so they stay out of this one.
+  const events = (from, to) => new Map([...index(from, to)].map(([d, l]) => [d, l.filter((it) => it.kind !== 'post')]));
+  const calendar = calendarPage({ ...P, index: events }), board = createBoard({ toast, draw: () => draw() }), posts = createContent(P), cash = createMoney(P, env), focus = createFocus(P, env), habits = createHabits(P), health = createHealth(P, env), aims = createGoals(P, env), diary = createJournal({ ...P, top: (...a) => top(...a), steps: (...a) => steps(...a), short: (d) => short(d), weekday: (d) => weekday(d) });
   const prefs = createSettings(P, env, { pages: moved, calendar: () => cal.state, keys: openKeys });
   const lookBack = () => openWeek({ first, widget: env.widget, hidden: () => st().hide });
 
@@ -195,13 +198,14 @@ export function createPlanner(root, env) {
     health: () => health.view(),
     focus: () => focus.view(),
     journal: () => diary.view(jday, today, q),
+    ai: () => '<div class="pg"><section class="pg-board"><header class="pg-top"><h1>AI Integration</h1></header><section class="pg-card"><p class="pg-soon">AI integrations coming soon</p></section></section></div>',
     settings: () => prefs.view(),
   };
   let editing = null;
 
   /** Where each of Today's cards goes, and the place for one more. */
-  /** Each layout (how many across, how wide the day is) remembers where its widgets were put. hand: the one being dragged, and the place it's over. */
-  const layout = () => `${bc}:${dayW}`;
+  /** Each layout (how many across, how wide the day is, with or without moving pictures) remembers where its widgets were put. hand: the one being dragged, and the place it's over. */
+  const layout = () => `${bc}:${dayW}${root.classList.contains('still') ? ':s' : ''}`;
   const lay = (l, hand) => {
     const most = few ? bc : Math.max(2, bc - dayW), at = st().spots[layout()] || {};
     return placeCards(l.map((t) => { const [w, h] = cards.sizeOf(t).split('x').map(Number); return { w: Math.min(w, most), h, at: t === hand?.t ? hand.at : at[t] }; }), { cols: bc, day: dayW, tall, first: hand ? l.indexOf(hand.t) : -1 });
@@ -255,12 +259,12 @@ export function createPlanner(root, env) {
   const look = () => `${st().tint} ${isDark()} ${st().pics}`;
   /** Gives the pieces their names, or takes them away. */
   function name(on) {
-    const put = (el, n) => { if (el) el.style.viewTransitionName = on ? n : ''; }, one = (q, n) => put(document.querySelector(q), n);
+    const put = (el, n) => { if (!el) return; el.style.viewTransitionName = on ? n : ''; el.style.viewTransitionClass = on && /^pv-(t-|ask|edit|btn)/.test(n) ? 'round' : ''; }, one = (q, n) => put(document.querySelector(q), n);
     one('#plannerBtn', 'pv-btn');
     for (const el of root.querySelectorAll('.pl-tools > .pl-tool')) put(el, `pv-t-${el.dataset.t || (el.matches('.pl-timer') ? 'timer' : 'next')}`);
     if (page !== 'today' && on) return;
     const hq = main.querySelector('.hq'), box = hq?.getBoundingClientRect();
-    one('.pl-main .scene:not([hidden])', 'pv-scene'); one('.pl-hello > p', 'pv-date'); one('.pl-hello h1', 'pv-hello'); one('.pl-hello .hq-bar', 'pv-ask'); one('.pl-main > .pl-page > .pl-days', 'pv-days');
+    one('.pl-main .scene:not([hidden])', 'pv-scene'); one('.pl-hello > p', 'pv-date'); one('.pl-hello h1', 'pv-hello'); one('.hq-bar > .pl-ask', 'pv-ask'); one('.hq-bar > .pl-edit-b', 'pv-edit'); one('.pl-main > .pl-page > .pl-days', 'pv-days');
     // only what's fully in sight: the rest would slide over the bar of days
     for (const el of main.querySelectorAll('.hq-grid > *')) { const b = el.getBoundingClientRect(); if (!on || (b.top >= box.top - 1 && b.bottom <= box.bottom + 1)) put(el, el.classList.contains('pl-day') ? 'pv-day' : `pv-c-${el.dataset.type || 'more'}`); }
   }
@@ -466,8 +470,8 @@ export function createPlanner(root, env) {
     const to = args[0]?.dataset, way = was ? Math.sign(dateOf(to.day) - dateOf(was)) : +to?.n;
     if (MOVES[name] && way && !calm()) for (const el of main.querySelectorAll(MOVES[name])) el.animate([{ opacity: 0, translate: `${way * 26}px 0` }, {}], { duration: 380, easing: 'cubic-bezier(.32, .72, 0, 1)' });
   };
-  // Widgets on a page handle their own presses.
-  const mine = (e) => !e.target.closest('.pl-slot') || !!e.target.closest('.pc-over');
+  // Widgets on a page handle their own presses, also when what was pressed is gone once the widget is drawn again.
+  const mine = (e) => !e.composedPath().some((x) => x.classList?.contains('pl-slot')) || !!e.target.closest('.pc-over');
   main.addEventListener('click', (e) => {
     if (!mine(e)) return;
     const b = e.target.closest('[data-a]');
@@ -606,7 +610,7 @@ export function createPlanner(root, env) {
       shown = false; edit.stop(); board.leave(); diary.leave(); focus.quiet(); closeItem(); env.closeMenu(); closeMenuAt(); tools.shut(); toastEl.hidden = true;
       if (main.contains(document.activeElement)) document.activeElement.blur(); // saves what's being written
       root.classList.remove('here');
-      await new Promise((r) => { setTimeout(r, calm() ? 0 : 160); }); // as long as it takes to fade (.pl in planner.css)
+      if (!calm()) await Promise.race([Promise.all(root.getAnimations().map((a) => a.finished)).catch(() => {}), new Promise((r) => { setTimeout(r, 700); })]); // until it has faded (.pl in planner.css); it goes down meanwhile (sinkPlanner in app.js)
       if (!shown) { root.hidden = true; root.classList.remove('in'); showScene(null); main.replaceChildren(); }
     },
     /** The saved state changed in another tab. */

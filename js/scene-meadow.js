@@ -10,11 +10,11 @@ export default {
     blade: ['#93ad4f', '#a3ba5b'], bladeNear: ['#4c7350', '#55805a'], star: '#ffffff', moon: '#ffffff',
   },
   night: {
-    sky: ['#14233a', '#1a2e45', '#22394e', '#2d4856'], cloud: ['#30475c', '#3b5468', '#4b6677', '#647f8a'],
-    hill: '#355040', hill2: '#2e4739', hillLit: '#416049', field: '#203731', field2: '#1c312c', near: '#1f3429', near2: '#1a2d24', near3: '#253d30',
-    fir: ['#22362d', '#2a4236', '#345040', '#40604a'], firRim: '#2c4850',
-    egg: ['#101c18', '#172820', '#1f352a', '#2b4738'], bush: ['#101c18', '#16261f', '#1c3027', '#243c30'], front: ['#0b1412', '#0f1b17', '#14231d', '#192b24'],
-    blade: ['#355040', '#416049'], bladeNear: ['#253d30', '#2c4838'], star: '#c9dcd8', moon: '#eef0d8', spot: '#d9dcc0', halo: '#22394e', fly: '#e8e58a',
+    sky: ['#201a55', '#352c7e', '#5a49a6', '#9a84cf'], cloud: ['#6656ae', '#7464b8', '#8676c5', '#a294d6'],
+    hill: '#3c7360', hill2: '#316353', hillLit: '#58927a', field: '#1f4a4a', field2: '#1a4142', near: '#1c4340', near2: '#173836', near3: '#24504a',
+    fir: ['#17393f', '#20494a', '#2c5d57', '#437a69'], firRim: '#4a5a94',
+    egg: ['#0f2730', '#17363c', '#21484a', '#32615a'], bush: ['#0f2730', '#153239', '#1d4043', '#29524e'], front: ['#0a1a24', '#0e232c', '#143036', '#1b3d3f'],
+    blade: ['#3c7360', '#58927a'], bladeNear: ['#24504a', '#30625a'], star: '#f3e4ff', moon: '#fff0c9', spot: '#ecd6a6', halo: '#3f3589', fly: '#ffe98a',
   },
   draw(k) {
     const { W, H, C, light, noise } = k, small = W < 420, clear = small ? W * 0.6 : Math.min(282, W * 0.56), room = W - clear;

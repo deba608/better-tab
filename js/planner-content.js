@@ -1,6 +1,6 @@
 // Content: posts, videos and articles on their way from idea to posted, as columns or on a month, each with its script,
 // caption, steps and cover. Scripts and briefs are the Scripts app's (js/scripts-store.js). Saved in js/plan-store.js (`content`). Look: content.css.
-import { esc, clock, ymd, addDays, dateOf, uid, calm, plural, I, ico, confetti } from './widget-kit.js';
+import { esc, clock, ymd, addDays, dateOf, uid, calm, plural, I, ico, ripple } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { content } from './plan-store.js';
 import { openMenu, openCalendar, openTimes, openPop, closePop, CHEVRON } from './todo-pop.js';
@@ -8,7 +8,7 @@ import { M } from './planner-menu.js';
 import { openBox, closeItem, BIN } from './planner-item.js';
 import { weekOf, colorsIn } from './planner-core.js';
 import { LEFT, RIGHT } from './planner-calendar.js';
-import { STAGES, PLACES, KINDS, STEPS, GOALS, LANES, laneOf, laneTo, dayIn, placeOf, newPost, stageTo, inStage, pace, board, saying, captionOf } from './content-core.js';
+import { STAGES, PLACES, KINDS, STEPS, GOALS, LANES, laneOf, laneTo, dayIn, placeOf, isIdea, nextColor, newPost, stageTo, inStage, pace, board, saying, captionOf } from './content-core.js';
 import { vibeOf, vibeStyle, vibeButton, pickVibe } from './planner-vibes.js';
 import { MARKS } from './brand-marks.js';
 import { savePic, showPic } from './pics.js';
@@ -17,25 +17,26 @@ import { prompter } from './prompter.js';
 import { openScripts, postsOpenWith } from './scripts.js';
 import { ofPost, needScript, patchScript, setText } from './scripts-store.js';
 import { scripts } from './plan-store.js';
-import { OPEN_GROUPS, inGroup, mainOf, nameOf } from './scripts-core.js';
+import { mainOf, nameOf } from './scripts-core.js';
 
 const OWN = {
   blog: ico('<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9.5h8M8 14h5"/>'), mail: ico('<rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M5 8l7 5 7-5"/>'),
   podcast: ico('<rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 11.500a6 6 0 0 0 12 0M12 17.500V20"/>'),
 };
 const SHRINK = ico('<path d="M12 3.5v6M9 7l3 3 3-3M12 20.500v-6M9 17l3-3 3 3"/>'), GROW = ico('<path d="M12 10V4M9 6.500l3-3 3 3M12 14v6M9 17.500l3 3 3-3"/>');
+const PEN = ico('<path d="M5 19l1-4.200L16.200 4.600a1.700 1.700 0 0 1 2.400 0l.8.8a1.700 1.700 0 0 1 0 2.400L9.200 18z"/><path d="M14.500 6.300l3.200 3.200M13 19.500h6.500"/>');
 const COPY = ico('<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 5.500a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1"/>'), PIC = ico('<rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.5-4 3 2.5 3-3L20 16"/>');
 export const mark = (k) => (MARKS[k] ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${MARKS[k]}"/></svg>` : OWN[k] || '');
 export const marks = (p, n = 9) => (p.on.length ? `<span class="ct-on">${p.on.slice(0, n).map(mark).join('')}</span>` : '');
 /** Every post has a colour of its own, the same in every stage. */
-const paint = (p) => `--c:${p.c}${p.c === '#7a7bb8' ? ';--t:#fff' : ''}`;
+const paint = (p) => `--c:${p.c}${p.c === '#7a7bb8' ? ';--t:#fff' : ''}`; // the dark one has white words
 const dots = (p) => `<div class="it-colors" role="radiogroup" aria-label="Colour">${colorsIn(document.body.dataset.tint).map(([c, n]) => `<button type="button" role="radio" data-c="${c}" style="--c:${c}" aria-checked="${p.c === c}" aria-label="${n}" title="${n}"></button>`).join('')}</div>`;
 const post = (id) => content.get().list.find((p) => p.id === id);
 const patch = (id, v) => content.change((d) => { const p = d.list.find((x) => x.id === id); if (p) Object.assign(p, structuredClone(v)); });
 
 /** P: what the planner shares with its pages (js/planner.js). */
 export function createContent(P) {
-  let only = '', at = ymd(), dragging = null, sizing = null;
+  let only = '', at = ymd(), dragging = null, sizing = null, writing = ''; // writing: the day in the month an idea is being written on
   const seen = () => content.get().list.filter((p) => !only || p.on.includes(only));
   const inMonth = () => P.st().posts === 'month', inWeek = () => P.st().posts === 'week';
   const cover = (p) => (p.pic ? `<img alt="" data-keep="${p.pic}" data-k="pic" data-pic="${p.pic}">` : '');
@@ -44,13 +45,13 @@ export function createContent(P) {
     const ok = p.steps.filter((s) => s.ok).length, late = p.day && p.day < ymd() && p.stage !== 'posted', when = p.stage === 'posted' ? p.posted : p.day;
     return `<div class="ct-card ${p.stage}" style="${paint(p)}" draggable="true" data-k="${p.id}" data-id="${p.id}"><button type="button" class="ct-open" data-a="post" data-id="${p.id}">${cover(p)}<b>${esc(p.title)}</b>
       ${p.steps.length && p.stage !== 'posted' ? `<i class="ct-bar" style="--f:${ok / p.steps.length}" title="${ok} of ${p.steps.length} steps"></i>` : ''}
-      <small>${marks(p)}<span class="${late ? 'late' : ''}">${when ? `${esc(dayName(when, ymd(), 'short'))}${p.time && p.stage !== 'posted' ? `, ${esc(clock(p.time))}` : ''}` : esc(KINDS.find(([k]) => k === p.kind)[1])}</span></small></button>
+      ${isIdea(p) && !when ? '' : `<small>${isIdea(p) ? '' : marks(p)}<span class="${late ? 'late' : ''}">${when ? `${esc(dayName(when, ymd(), 'short'))}${p.time && p.stage !== 'posted' ? `, ${esc(clock(p.time))}` : ''}` : esc(KINDS.find(([k]) => k === p.kind)[1])}</span></small>`}</button>
       ${p.stage === 'ready' ? `<button type="button" class="ct-done" data-a="done" data-id="${p.id}">${I.check}Posted</button>` : ''}</div>`;
   }
   const columns = () => `<div class="ct-cols">${STAGES.map(([k, name]) => {
     const list = inStage(seen(), k);
     return `<section class="ct-col" data-stage="${k}" data-k="${k}"><div class="ct-h${list.length ? '' : ' none'}"><b>${list.length}</b><span>/ ${name}</span></div><div class="ct-list">${list.slice(0, 200).map(card).join('') || `<p class="pl-dim">${{ idea: 'Write down everything. Pick later.', write: 'Hooks, scripts and captions.', make: 'Filming, shooting and editing.', ready: 'Done, waiting for its day.', posted: 'What’s out there.' }[k]}</p>`}</div>
-      ${k === 'posted' ? '' : `<form class="pl-new" data-f="post" data-stage="${k}"><input name="t" maxlength="200" autocomplete="off" placeholder="${k === 'idea' ? 'New idea' : 'Add'}" aria-label="Add to ${name}"></form>`}</section>`;
+      ${k === 'posted' ? '' : `<form class="pl-new" data-f="post" data-stage="${k}"><input name="t" maxlength="${k === 'idea' ? 500 : 200}" autocomplete="off" placeholder="${k === 'idea' ? 'New idea' : 'Add'}" aria-label="Add to ${name}"></form>`}</section>`;
   }).join('')}</div>`;
 
   function month() {
@@ -58,40 +59,44 @@ export function createContent(P) {
     for (let x = weekOf(start, P.first())[0]; x <= last || days.length % 7; x = addDays(x, 1)) days.push(x);
     const by = new Map(), loose = seen().filter((p) => !p.day && p.stage !== 'posted');
     for (const p of seen()) { const x = dayIn(p); if (x) by.set(x, [...(by.get(x) || []), p]); }
-    const chip = (p) => `<button type="button" class="ct-chip ${p.stage}" style="${paint(p)}" draggable="true" data-k="${p.id}" data-a="post" data-id="${p.id}" title="${esc(p.title)}">${p.stage === 'posted' ? I.check : mark(p.on[0]) || '<i></i>'}<b>${esc(p.title)}</b></button>`;
+    const chip = (p) => `<button type="button" class="ct-chip ${p.stage}${isIdea(p) ? ' plain' : ''}" style="${paint(p)}" draggable="true" data-k="${p.id}" data-a="post" data-id="${p.id}" title="${esc(p.title)}">${isIdea(p) ? '' : p.stage === 'posted' ? I.check : mark(p.on[0]) || '<i></i>'}<b>${esc(p.title)}</b></button>`;
+    /** A day. A press anywhere on it writes an idea there; an idea on its own fills it. */
+    const tile = (x, l) => {
+      const name = esc(dayName(x, ymd(), 'long')), full = l.length === 1 && isIdea(l[0]);
+      return `<div class="ct-day${x === ymd() ? ' now' : ''}${x < ymd() ? ' past' : ''}${x.slice(0, 7) === at.slice(0, 7) ? '' : ' out'}${full ? ' full' : l.length ? '' : ' free'}" ${full ? `style="${paint(l[0])}"` : ''} data-a="write" data-k="${x}" data-on="${x}" data-day="${x}"><div class="ct-nv"><button type="button" class="ct-n" data-a="write" data-day="${x}" aria-label="Write an idea for ${name}">${+x.slice(8)}</button>${vibeButton(x, name, 'Style')}</div>${l.map(chip).join('')}${writing === x ? `<div class="ct-write" data-keep="write" data-k="write" data-a="none" style="${paint({ c: nextColor(content.get().list) })}"><textarea maxlength="500" placeholder="Write your idea" aria-label="Idea for ${name}"></textarea></div>` : ''}</div>`;
+    };
     return `<div class="ct-month"><section class="ct-cal" style="--rows:${days.length / 7}"><div class="ct-wd">${days.slice(0, 7).map((x) => `<span>${dateOf(x).toLocaleDateString(undefined, { weekday: 'short' })}</span>`).join('')}</div>
-      <div class="ct-days">${days.map((x) => `<div class="ct-day${x === ymd() ? ' now' : ''}${x < ymd() ? ' past' : ''}${x.slice(0, 7) === at.slice(0, 7) ? '' : ' out'}" data-k="${x}" data-on="${x}"><div class="ct-nv"><button type="button" class="ct-n" data-a="postday" data-day="${x}" aria-label="Add on ${esc(dayName(x, ymd(), 'long'))}">${+x.slice(8)}</button>${vibeButton(x, dayName(x, ymd(), 'long'), 'Style')}</div>${(by.get(x) || []).sort((a, b) => (a.stage === 'posted') - (b.stage === 'posted') || (a.time || '99').localeCompare(b.time || '99')).map(chip).join('')}</div>`).join('')}</div></section>
+      <div class="ct-days">${days.map((x) => tile(x, (by.get(x) || []).sort((a, b) => (a.stage === 'posted') - (b.stage === 'posted') || (a.time || '99').localeCompare(b.time || '99')))).join('')}</div></section>
       <section class="ct-col ct-loose" data-on=""><div class="ct-h${loose.length ? '' : ' none'}"><b>${loose.length}</b><span>/ No date yet</span></div><div class="ct-list">${STAGES.flatMap(([k]) => inStage(loose, k)).map(card).join('') || '<p class="pl-dim">Everything has a day. Drag one here to take its day off.</p>'}</div>
-        <form class="pl-new" data-f="post" data-stage="idea"><input name="t" maxlength="200" autocomplete="off" placeholder="New idea" aria-label="New idea"></form></section></div>`;
+        <form class="pl-new" data-f="post" data-stage="idea"><input name="t" maxlength="500" autocomplete="off" placeholder="New idea" aria-label="New idea"></form></section></div>`;
   }
 
   /** The week: for each day its vibe, what's for it, and what went out. Below, what has no day yet. */
   function week() {
     const days = weekOf(at, P.first()), today = ymd(), all = seen(), loose = all.filter((p) => !p.day && p.stage !== 'posted'), of = (lane, x) => all.filter((p) => laneOf(p) === lane && dayIn(p) === x).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
     const item = (p, lane) => `<div class="ct-card wk-c ${p.stage} in-${lane}" style="${paint(p)}" draggable="true" data-k="${p.id}" data-id="${p.id}"><button type="button" class="ct-open" data-a="post" data-id="${p.id}">${lane === 'idea' ? cover(p) : ''}<b>${lane === 'posted' ? I.check : ''}${esc(p.title)}</b>
-      ${lane === 'idea' && p.steps.length ? `<i class="ct-bar" style="--f:${p.steps.filter((s) => s.ok).length / p.steps.length}"></i>` : ''}</button>${lane === 'posted' ? '' : `<div class="wk-f">${marks(p, 3)}${p.time ? `<span>${esc(clock(p.time))}</span>` : ''}<button type="button" class="ct-done" data-a="done" data-id="${p.id}">${I.check}Posted</button></div>`}</div>`;
+      ${lane === 'idea' && p.steps.length ? `<i class="ct-bar" style="--f:${p.steps.filter((s) => s.ok).length / p.steps.length}"></i>` : ''}</button>${lane === 'posted' ? '' : `<div class="wk-f">${isIdea(p) ? '' : marks(p, 3)}${p.time ? `<span>${esc(clock(p.time))}</span>` : ''}<button type="button" class="ct-done" data-a="done" data-id="${p.id}">${I.check}Posted</button></div>`}</div>`;
     const cls = (x) => `${x === today ? ' now' : ''}${vibeOf(x) ? ' has' : ''}`, tint = (x) => { const v = vibeOf(x); return v ? ` style="${vibeStyle(v)}"` : ''; };
     const head = (x) => `<div class="wk-head${cls(x)}"${tint(x)} data-k="${x}"><button type="button" class="cl-day${x === today ? ' now' : ''}" data-a="postday" data-day="${x}" title="New post on ${esc(dayName(x, today, 'long'))}"><b>${+x.slice(8)}</b><small>/ ${esc(dateOf(x).toLocaleDateString(undefined, { weekday: 'short' }))}</small></button>${vibeButton(x, dayName(x, today, 'long'), 'Pick')}</div>`;
     const lane = ([k, name]) => {
       const cells = days.map((x) => [x, of(k, x)]), n = cells.reduce((s, [, l]) => s + l.length, 0);
-      return `<div class="wk-side ${k}" data-k="${k}"><b>${n}</b><span>${name}</span></div>${cells.map(([x, l]) => `<div class="wk-cell ${k}${cls(x)}${x < today ? ' past' : ''}"${tint(x)} data-k="${k}${x}" data-lane="${k}" data-on="${x}"><div class="wk-l">${l.map((p) => item(p, k)).join('')}</div>${k === 'posted' ? '' : `<form class="pl-new" data-f="post" data-stage="idea" data-day="${x}"><input name="t" maxlength="200" autocomplete="off" placeholder="Add idea" aria-label="Add an idea for ${esc(dayName(x, today, 'long'))}"></form>`}</div>`).join('')}`;
+      return `<div class="wk-side ${k}" data-k="${k}"><b>${n}</b><span>${name}</span></div>${cells.map(([x, l]) => `<div class="wk-cell ${k}${cls(x)}${x < today ? ' past' : ''}"${tint(x)} data-k="${k}${x}" data-lane="${k}" data-on="${x}"><div class="wk-l">${l.map((p) => item(p, k)).join('')}</div>${k === 'posted' ? '' : `<form class="pl-new" data-f="post" data-stage="idea" data-day="${x}"><input name="t" maxlength="500" autocomplete="off" placeholder="Add idea" aria-label="Add an idea for ${esc(dayName(x, today, 'long'))}"></form>`}</div>`).join('')}`;
     };
     return `<div class="wk"><div class="wk-heads"><span>Style</span>${days.map(head).join('')}</div><div class="wk-body"><div class="wk-grid">${LANES.map(lane).join('')}</div></div></div>
       <div class="wk-loose ct-loose" data-on=""><b>No day yet</b><div>${STAGES.flatMap(([k]) => inStage(loose, k)).slice(0, 80).map((p) => `<button type="button" class="ct-chip ${p.stage}" style="${paint(p)}" draggable="true" data-k="${p.id}" data-a="post" data-id="${p.id}" title="${esc(p.title)}"><i></i><b>${esc(p.title)}</b></button>`).join('') || '<span>Drop a post here to take its day off</span>'}</div></div>`;
   }
 
-  /** The boxes on top: three goals, the scripts by how far they are, and the weeks so far. */
+  /** The boxes on top: the way to the scripts, three goals, and what goes out next. */
   function boxes(c) {
-    const g = board(c, ymd(), P.first()), top = Math.max(c.aim, ...g.weeks);
+    const g = board(c, ymd(), P.first()), next = c.list.filter((p) => p.stage !== 'posted' && !isIdea(p) && p.day >= ymd()).sort((a, b) => (a.day + (a.time || '99')).localeCompare(b.day + (b.time || '99')))[0];
     const goal = (cls, name, n, of, note) => `<button type="button" class="ct-box ${cls}${n >= of ? ' met' : ''}" data-a="aim" data-k="${cls}" title="Change your goals"><span>${name}${n >= of ? I.check : ''}</span><strong><b data-n="${n}">${n}</b><i>/${of}</i></strong>
       <em class="ct-segs" style="--f:${Math.min(1, n / of)}">${of <= 15 ? Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('') : ''}</em><small>${note}</small></button>`;
-    const all = scripts.get().list;
-    return `<section class="ct-boxes" aria-label="Your goals">
-      ${goal('posts', 'Posted this week', g.now, c.aim, !g.togo ? 'Goal reached' : g.left === 1 ? `${g.togo} to go, last day` : g.aDay > 1 ? `${g.togo} to go, ${g.aDay} a day` : `${g.togo} to go, ${g.left} days left`)}
-      ${goal('ideas', 'New ideas this week', g.ideas, c.ideas, g.ideas >= c.ideas ? 'Goal reached' : `${c.ideas - g.ideas} more to find`)}
+    return `<section class="ct-boxes" aria-label="Scripts and goals">
+      <button type="button" class="ct-box scripts" data-a="scripts" data-k="scripts"><b>Scripts</b><small>Write your scripts here</small>${PEN}</button>
+      ${goal('posts', 'Posted this week', g.now, c.aim, !g.togo ? (g.run > 1 ? `Goal reached ${g.run} weeks in a row` : 'Goal reached') : g.left === 1 ? `${g.togo} to go, last day` : g.aDay > 1 ? `${g.togo} to go, ${g.aDay} a day` : `${g.togo} to go, ${g.left} days left`)}
       ${goal('stock', 'Ready to post', g.ready, c.stock, !g.ready ? 'Nothing in stock' : g.lasts ? `Lasts ${plural(g.lasts, 'day')}` : 'Lasts today')}
-      <div class="ct-box scripts" data-k="scripts"><span><button type="button" data-a="scripts">Scripts</button><button type="button" class="ct-plus" data-a="newscript" aria-label="New script" title="New script">${I.plus}</button></span><div>${OPEN_GROUPS.map(([k, name]) => { const n = inGroup(all, k).length; return `<button type="button" data-a="scripts" data-v="${k}" class="${n ? '' : 'nil'}" aria-label="${name}: ${n}"><b>${n}</b><small>${name}</small></button>`; }).join('')}</div></div>
-      <div class="ct-box weeks" data-k="weeks"><span>Last 8 weeks</span><em class="ct-weeks" style="--a:${c.aim / top}" role="img" aria-label="Posts a week: ${g.weeks.join(', ')}">${g.weeks.map((n, i) => `<i class="${n >= c.aim ? 'on' : ''}${i === 7 ? ' now' : ''}" style="--h:${n / top}" title="${i === 7 ? 'This week' : i === 6 ? 'Last week' : `${7 - i} weeks ago`}: ${plural(n, 'post')}"></i>`).join('')}</em><small>${g.run ? `${plural(g.run, 'week')} in a row` : 'Reach your goal to start a streak'}</small></div></section>`;
+      ${goal('ideas', 'New ideas this week', g.ideas, c.ideas, g.ideas >= c.ideas ? 'Goal reached' : `${c.ideas - g.ideas} more to find`)}
+      <button type="button" class="ct-box next" data-k="next" ${next ? `data-a="post" data-id="${next.id}"` : 'data-a="newpost"'}><span>Next post</span><b>${next ? esc(next.title) : 'Nothing planned'}</b><small>${next ? `<span>${esc(dayName(next.day, ymd(), 'short'))}${next.time ? `, ${esc(clock(next.time))}` : ''}</span>${marks(next, 3)}` : 'Pick a day for a post'}</small></button></section>`;
   }
   /** Setting the goals; they show at once. */
   function goals(near) {
@@ -105,7 +110,7 @@ export function createContent(P) {
       form.querySelector('input').focus({ preventScroll: true });
     }, { near, cls: 'ct-goals' });
   }
-  function fresh(day) { open(add('New post', { day }).id); const i = document.querySelector('.ct-title'); i?.focus(); i?.select(); }
+  function fresh(day) { open(add('New post', { day, stage: 'write' }).id); const i = document.querySelector('.ct-title'); i?.focus(); i?.select(); }
 
   function add(title, v = {}) {
     const p = newPost({ title, ...(only ? { on: [only] } : {}), ...v }, content.get().list, content.get().last);
@@ -123,7 +128,7 @@ export function createContent(P) {
       mark('done'); // what's posted has been said
       P.toast('Posted', () => { patch(id, { stage: s, posted, day }); mark(had); });
       const box = P.main().querySelector('.ct-box.posts');
-      if (was < aim && pace(content.get(), ymd(), P.first()).now >= aim && box) confetti(box);
+      if (was < aim && pace(content.get(), ymd(), P.first()).now >= aim && box) ripple(box);
     }
   }
   /** Posted: its card flies over to the posted ones. */
@@ -145,9 +150,45 @@ export function createContent(P) {
     P.toast(ofPost(id) ? 'Post deleted, its script is still in Scripts' : 'Deleted', () => content.change((d) => { if (!d.list.some((x) => x.id === id)) d.list.splice(i, 0, structuredClone(p)); }));
   }
 
+  /** Writing a script for an idea makes it a post that's being written. */
+  function toScript(id) {
+    if (!ofPost(id)) patch(id, { stage: 'write' });
+    const sid = needScript(post(id)); closeItem(); openScripts(sid);
+  }
+  /* ---------------- one idea: only its words, a colour and a day ---------------- */
+  function idea(id, from) {
+    let t = 0;
+    const flush = () => { clearTimeout(t); const i = document.querySelector('.ct-idea textarea'), v = i?.value.replace(/\s+/g, ' ').trim(); if (v && post(id) && v !== post(id).title) patch(id, { title: v }); };
+    openBox('Idea', (form) => {
+      form.innerHTML = `<textarea class="ct-title" maxlength="500" rows="3" placeholder="Your idea" aria-label="Idea"></textarea><div data-o="more"></div>
+        <div class="pl-pop-foot"><button type="button" class="pl-btn ic" data-x="del" aria-label="Delete" title="Delete">${BIN}</button><span></span><button type="button" class="pl-btn" data-x="script">${PEN}${ofPost(id) ? 'Open script' : 'Write a script'}</button><button class="pl-btn main">Done</button></div>`;
+      const words = form.querySelector('textarea'), side = () => { const p = post(id); if (!p) return; words.style.cssText = paint(p); form.querySelector('[data-o]').innerHTML = `${dots(p)}<div class="pl-f"><span>Day</span><button type="button" class="td-pick" data-p="day" aria-haspopup="true"><span>${p.day ? esc(dayName(p.day, ymd(), 'long')) : 'No day'}</span>${CHEVRON}</button></div>`; };
+      words.value = post(id).title;
+      words.addEventListener('input', () => { clearTimeout(t); t = setTimeout(flush, 500); });
+      words.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeItem(); } });
+      form.addEventListener('click', (e) => {
+        const b = e.target.closest('button'), { x, c, p } = b?.dataset || {};
+        if (c) { patch(id, { c }); side(); }
+        if (p) openCalendar(b, post(id).day, (day) => { patch(id, { day }); side(); });
+        if (x === 'del') { closeItem(); remove(id); }
+        if (x === 'script') { flush(); toScript(id); }
+      });
+      form.addEventListener('submit', (e) => { e.preventDefault(); closeItem(); });
+      side(); words.focus({ preventScroll: true }); words.setSelectionRange(words.value.length, words.value.length);
+    }, { near: from?.getBoundingClientRect(), cls: 'ct-idea', closed: flush });
+  }
+  /** What was written on a day in the month is an idea now. */
+  function wrote(i, keep = true) {
+    if (!writing) return;
+    const day = writing, text = i.value.replace(/\s+/g, ' ').trim(); writing = '';
+    if (keep && text) add(text, { stage: 'idea', day });
+    P.draw();
+  }
+
   /* ---------------- one post, saved as you type ---------------- */
-  function open(id) {
+  function open(id, from = null) {
     if (!post(id)) return;
+    if (isIdea(post(id))) { idea(id, from); return; }
     let t = 0, cleared = null; const later = {}; // cleared: the steps just removed, to bring back
     const script = () => ofPost(id), words = () => later.script ?? (script() ? mainOf(script()).t : '');
     const flush = () => { clearTimeout(t); if (!Object.keys(later).length) return; const { script: text, brief: notes, ...v } = later; for (const k of Object.keys(later)) delete later[k]; if ('title' in v && !v.title.trim()) delete v.title; if (Object.keys(v).length) patch(id, v);
@@ -267,7 +308,7 @@ export function createContent(P) {
     menuOf(id) {
       const p = post(id), at = STAGES.findIndex(([k]) => k === p.stage), next = STAGES[at + 1], back = STAGES[at - 1];
       return { colors: { now: p.c, pick: (c) => patch(id, { c }) }, items: [
-        { icon: M.edit, label: 'Open', run: () => open(id) }, next && { icon: next[0] === 'posted' ? M.check : M.next, label: next[0] === 'posted' ? 'Posted' : `Move to ${next[1]}`, run: () => (next[0] === 'posted' ? done(id) : move(id, next[0])) }, back && { icon: M.undo, label: `Back to ${back[1]}`, run: () => move(id, back[0]) },
+        { icon: M.edit, label: 'Open', run: () => open(id) }, isIdea(p) && { icon: PEN, label: ofPost(id) ? 'Open script' : 'Write a script', run: () => toScript(id) }, next && { icon: next[0] === 'posted' ? M.check : M.next, label: next[0] === 'posted' ? 'Posted' : `Move to ${next[1]}`, run: () => (next[0] === 'posted' ? done(id) : move(id, next[0])) }, back && { icon: M.undo, label: `Back to ${back[1]}`, run: () => move(id, back[0]) },
         p.day && p.stage !== 'posted' && p.day !== ymd() && { icon: M.next, label: 'Move to today', run: () => patch(id, { day: ymd() }) }, p.day && p.stage !== 'posted' && { icon: M.day, label: 'Take the date off', run: () => patch(id, { day: '', time: '' }) }, { icon: M.copy, label: 'Duplicate', run: () => { const { id: _, c, day, time, posted, ...v } = structuredClone(p); add(p.title, { ...v, stage: p.stage === 'posted' ? 'idea' : p.stage, steps: v.steps.map((s) => ({ ...s, id: uid() })) }); } }, null, { icon: M.bin, label: 'Remove', run: () => remove(id) }] };
     },
     menuAt(t) { const id = t.closest('.ct-card, .ct-chip')?.dataset.id; return id && this.menuOf(id); },
@@ -283,7 +324,8 @@ export function createContent(P) {
     },
     after(main) { for (const i of main.querySelectorAll('img[data-pic]:not([src])')) showPic(i, i.dataset.pic); },
     on: {
-      post: (b) => { open(b.dataset.id); return false; },
+      post: (b) => { open(b.dataset.id, b); return false; },
+      write: (b) => { writing = b.dataset.day; P.draw(); P.main().querySelector('.ct-write textarea')?.focus(); return false; },
       posts: (b) => { at = ymd(); P.set({ posts: b.dataset.v }); }, pnow: () => { at = ymd(); },
       vibe: (b) => { pickVibe(b, b.dataset.day, P.toast); return false; },
       pstep: (b) => { if (inWeek()) { at = addDays(at, 7 * b.dataset.n); return; } const d = dateOf(at); at = ymd(new Date(d.getFullYear(), d.getMonth() + +b.dataset.n, 1)); },
@@ -292,8 +334,7 @@ export function createContent(P) {
       postday: (b) => { fresh(b.dataset.day); return false; },
       ctick: (b) => { const p = post(b.dataset.id); if (p) { if (p.stage === 'posted') patch(p.id, stageTo(p, 'ready')); else move(p.id, 'posted'); } return false; },
       done: (b) => { done(b.dataset.id); return false; },
-      scripts: (b) => { openScripts(null, { group: b.dataset.v || '' }); return false; },
-      newscript: () => { openScripts(null, { create: true }); return false; },
+      scripts: () => { openScripts(null, {}); return false; },
       // Small: only as tall as its cards, up to about two of them. While the height changes the columns fill it, so the cards and boxes go along.
       psize: () => {
         const el = P.main().querySelector('.ct-board'), a = el.offsetHeight;
@@ -313,6 +354,8 @@ export function createContent(P) {
     idea: (t) => { const p = add(t, { stage: 'idea' }); return () => content.change((d) => { d.list = d.list.filter((x) => x.id !== p.id); }); },
     /** Dragging a post to another stage, or another day. */
     bind(main) {
+      main.addEventListener('focusout', (e) => { if (e.target.matches('.ct-write textarea')) wrote(e.target); });
+      main.addEventListener('keydown', (e) => { if (!e.target.matches('.ct-write textarea') || !['Enter', 'Escape'].includes(e.key) || e.isComposing) return; e.preventDefault(); e.stopPropagation(); wrote(e.target, e.key === 'Enter'); });
       const spot = (e) => e.target.closest?.('.ct-day[data-on], .wk-cell, .ct-loose, .ct-cols [data-stage]');
       const off = () => { for (const x of main.querySelectorAll('.ct-over')) x.classList.remove('ct-over'); };
       main.addEventListener('dragstart', (e) => { const el = e.target.closest?.('.ct-card, .ct-chip'); if (!el) return; dragging = el.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-post', dragging); /* not text, or the add boxes would take it */ setTimeout(() => { el.classList.add('ct-gone'); main.classList.add('ct-moving'); }, 0); });

@@ -1,6 +1,6 @@
 // The planner's Habits page: today's as cards you press, and a week, a month or a year of them.
 // The same habits as in the Habits widget (js/plan-store.js, `plan`). Look: pages.css.
-import { esc, ymd, addDays, dateOf, uid, plural, calm, confetti, I, ico } from './widget-kit.js';
+import { esc, ymd, addDays, dateOf, uid, plural, calm, ripple, I, ico } from './widget-kit.js';
 import { dayName } from './todo-core.js';
 import { plan } from './plan-store.js';
 import { M } from './planner-menu.js';
@@ -153,7 +153,7 @@ export function createHabits(P) {
         if (!ok) return false;
         const el = P.main().querySelector(`.ha-card[data-k="${id}"] .ha-e`);
         if (el && k === day && !calm()) el.animate([{ scale: 1 }, { scale: 1.28, rotate: '-10deg', offset: .35 }, { scale: 1.1, rotate: '7deg', offset: .65 }, { scale: 1, rotate: '0deg' }], { duration: 520, easing: 'ease-out' });
-        if (k === ymd() && list().every((h) => !isDue(h, k) || h.done[k])) confetti(P.main().querySelector('.ha-tiles .pg-tile') || b);
+        if (k === ymd() && list().every((h) => !isDue(h, k) || h.done[k])) ripple(P.main().querySelector('.ha-tiles .pg-tile') || b);
         return false;
       },
       hopen: (b) => { open(b.dataset.id); return false; },

@@ -158,6 +158,13 @@
 
   /* ---------- saving ---------- */
 
+  // Is `b` the episode right after `a`?
+  function follows(a, b) {
+    if (!a || !Number.isInteger(a.episode) || !Number.isInteger(b.episode) || !sameTitle(a.title, b.title)) return false;
+    if (a.season && b.season && a.season !== b.season) return b.season === a.season + 1 && b.episode === 1;
+    return b.episode === a.episode + 1;
+  }
+
   let saving = false;
   async function save(force = false) {
     if (!enabled || saving || !alive()) return;
@@ -170,6 +177,15 @@
     saving = true;
     try {
       const snap = await snapshot(v);
+      // The next episode started by itself during the credits. Until you've watched a little of it,
+      // keep the last one, marked as finished, so the new tab offers this one as the next episode.
+      if (snap.position / snap.duration <= 0.01) {
+        const last = (await store.get(KEY))[KEY];
+        if (follows(last, snap)) {
+          if (!last.done) await store.set({ [KEY]: { ...last, done: true, updatedAt: now } });
+          return;
+        }
+      }
       await store.set({ [KEY]: snap });
       lastSave = now;
       lastKey = key;

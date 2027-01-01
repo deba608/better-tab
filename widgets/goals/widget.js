@@ -1,6 +1,6 @@
 // Goals: what you want to get done.
 // Shared pieces come from js/widget-kit.js. Its look is in widget.css.
-import { ymd, uid, esc, live, I, ico, act, confetti } from '../../js/widget-kit.js';
+import { ymd, uid, esc, live, I, ico, act, ripple } from '../../js/widget-kit.js';
 
 /** The first new tab of the day: finished goals go, or start again. Says whether it changed anything. */
 export function newDay(d) {
@@ -30,7 +30,7 @@ export default {
       const count = d.list.length && !S.startsWith('2x2') ? `<small>${left ? `${left} to go` : 'All done'}</small>` : '';
       return `<div class="dw-top"><span class="dw-t">Goals${count}</span>${act('add', 'plus', 'Add a goal')}</div><div class="dw-list"><div class="dw-rows">${rows}</div>${blank}</div>`;
     }, {
-      done: (b) => { const x = d.list.find((g) => g.id === b.dataset.id); x.ok = !x.ok; if (x.ok && d.list.every((g) => g.ok)) confetti(b); },
+      done: (b) => { const x = d.list.find((g) => g.id === b.dataset.id); x.ok = !x.ok; if (x.ok && d.list.every((g) => g.ok)) ripple(b, ['#fff', '#fff']); },
       del: (b) => { d.list = d.list.filter((g) => g.id !== b.dataset.id); },
       set: (text, f) => { if (!text) d.list = d.list.filter((g) => g.id !== f.dataset.id); else d.list.find((g) => g.id === f.dataset.id).t = text; },
       add: (x) => {
