@@ -194,7 +194,7 @@ body.clock-mini .date::before {
 
 /* ---------- dock ---------- */
 .dock-wrap {
-  position: fixed; left: 0; right: 0; bottom: 4.2vh; z-index: 5;
+  position: fixed; left: 0; right: 0; bottom: var(--dock-bottom, 4.2vh); z-index: 5;
   display: flex; flex-direction: column; align-items: center;
   pointer-events: none;
 }
@@ -2845,3 +2845,13 @@ body.minimal .topbar:is(:hover, :has(:focus-visible, .profiles.open, #tabsPanel:
 @media (hover: none) { .tp-act { opacity: 1; } }
 .tabs-panel :is(.tp-main, .tp-act, .tp-btn):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .tp-empty { margin: 2px 10px 6px; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.65); }
+
+/* ---------- where the app bar sits (Settings → App bar: Height, Side, Search bar) ---------- */
+body[data-dock-align="left"] .dock-wrap { align-items: flex-start; padding-left: 26px; }
+body[data-dock-align="right"] .dock-wrap { align-items: flex-end; padding-right: 26px; }
+body.search-below .dock-stack .search { order: 10; margin-top: 12px; }
+/* High up the page, the search results, its menu and the app drawer open downward */
+body.dock-high :is(.sr-results, .sr-menu) { bottom: auto; top: calc(100% + 12px); transform-origin: 50% 0; transform: translateY(-14px) scale(.94); }
+body.dock-high .search.open.has-results:not(.menu-open) .sr-results, body.dock-high .search.menu-open .sr-menu { transform: none; }
+body.dock-high .drawer { bottom: auto; top: calc(100% + 10px); }
+body.dock-high .dock:not(.open) .drawer { translate: -50% -8px; }

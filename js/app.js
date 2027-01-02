@@ -93,6 +93,9 @@ const DEFAULT_SETTINGS = {
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
   clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
+  dockPos: 4,              // app bar: height above the bottom edge, % of the window
+  dockAlign: 'center',     // 'left' | 'center' | 'right'
+  searchBelow: false,      // the search bar sits under the app bar instead of above it
 };
 
 // Services that can show a "Keep watching" card. To add one: a content-script
@@ -303,6 +306,12 @@ function applyTypeStyle() {
   for (const b of TOP_BUTTONS) document.body.classList.toggle(`top-${b.id}`, st[b.setting] !== false);
   document.body.classList.toggle('minimal', !!st.minimalUI);
   placeControls();
+  // Where the app bar and search sit (Settings → App bar). High up, menus open downward instead.
+  const pos = Math.min(80, Math.max(2, Number(st.dockPos) || 4));
+  root.setProperty('--dock-bottom', pos === DEFAULT_SETTINGS.dockPos ? '4.2vh' : pos + 'vh');
+  document.body.classList.toggle('dock-high', pos > 45);
+  document.body.dataset.dockAlign = ['left', 'right'].includes(st.dockAlign) ? st.dockAlign : 'center';
+  document.body.classList.toggle('search-below', !!st.searchBelow);
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
@@ -1992,6 +2001,17 @@ const SETTINGS = [
       },
       { type: 'slider', key: 'barCount', label: 'Apps shown', min: 3, max: 16, step: 1, onChange: () => renderDock() },
       { type: 'slider', key: 'barScale', label: 'Size', min: 70, max: 150, step: 1, format: pct, onChange: () => applyTypeStyle() },
+      { type: 'slider', key: 'dockPos', label: 'Height', hint: 'How far up the page it sits', min: 2, max: 80, step: 1, format: pct, onChange: () => dockMoved() },
+      {
+        type: 'segment', key: 'dockAlign', label: 'Side',
+        options: [{ value: 'left', label: 'Left' }, { value: 'center', label: 'Centre' }, { value: 'right', label: 'Right' }],
+        onChange: () => dockMoved(),
+      },
+      {
+        type: 'segment', key: 'searchBelow', label: 'Search bar', when: () => searchShown(),
+        options: [{ value: false, label: 'Above' }, { value: true, label: 'Below' }],
+        onChange: () => dockMoved(),
+      },
       {
         type: 'segment', id: 'appsOpenIn', label: 'Open in',
         options: [{ value: false, label: 'Same tab' }, { value: true, label: 'New tab' }],
@@ -3357,6 +3377,11 @@ function applySearchOn() {
 
 const widgetLayer = $('#widgetLayer');
 widgetLayer.addEventListener('pointerdown', () => { if (!switching) thaw(widgetLayer); }, true); // picked up right after a mode switch: it needs live glass
+/** The app bar moved: widgets and arrows fit themselves around its new place, once it's there. */
+function dockMoved() {
+  applyTypeStyle();
+  requestAnimationFrame(() => { updateWidgetBounds(); updateArrows(); });
+}
 // Edge stacks stop just above the bar and the Keep watching cards.
 function updateWidgetBounds() {
   const top = dockStack.getBoundingClientRect().top;
@@ -3397,12 +3422,11 @@ const widgets = createWidgetLayer({
     const bar = $('.topbar').getBoundingClientRect(); // 22px above and below its buttons, 26px at the sides
     const right = bar.right - 26;
     const left = $('#profiles').hidden ? innerWidth - right : $('#profiles').getBoundingClientRect().left;
-    return {
-      left,
-      right,
-      top: ($('#profiles').hidden ? bar.bottom - 22 : $('#profiles').getBoundingClientRect().bottom) + 14,
-      bottom: (noWatch ? dockTopWithoutWatch() : dockStack.getBoundingClientRect().top) - 14,
-    };
+    const top = ($('#profiles').hidden ? bar.bottom - 22 : $('#profiles').getBoundingClientRect().bottom) + 14;
+    const bottom = (noWatch ? dockTopWithoutWatch() : dockStack.getBoundingClientRect().top) - 14;
+    // With the app bar high up, the larger space is under it.
+    const under = { top: Math.max(top, dockStack.getBoundingClientRect().bottom + 14), bottom: innerHeight - 14 };
+    return { left, right, ...(under.bottom - under.top > bottom - top ? under : { top, bottom }) };
   },
 });
 
