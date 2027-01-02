@@ -9,6 +9,8 @@ import { nextFrame } from './motion.js';
 
 const hasChrome = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 
+const debounce = (fn, ms) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+
 let ctx = null; // { settings(), save(), refreshSettings(), fitTopbar(), relayout() }
 
 /* ============================ permissions ============================ */
