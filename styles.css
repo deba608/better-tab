@@ -1039,7 +1039,7 @@ dialog.settings .wall-for { margin: 2px 0 8px; }
 .widget.just-added { animation: pop .45s cubic-bezier(.2,.8,.2,1); }
 /* Clicking a widget, or anything in it, never shrinks it: the only zoom is the pick-up (.dragging, and startMove in widgets.js). */
 /* Free mode: the curved line at a widget's corner; drag it to resize (widgets.js → sizer).
-   Shown while its Appearance is open. It hugs the outside of the corner. Only the line itself takes the pointer, with some room around it. */
+   Shown while you point at the widget or its Appearance is open. It hugs the outside of the corner. Only the line itself takes the pointer, with some room around it. */
 .w-sizer {
   position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none;
   pointer-events: none; outline: none; animation: w-in .18s ease;

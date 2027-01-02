@@ -15,8 +15,9 @@
 // 8×4 would cover the clock on a laptop, so the widest is 6×4.
 // A 2×2 is about a fifth of the window's height, and the gap is a tenth of that.
 // Widgets snap to the grid unless "Move widgets freely" is on in Settings. Moved freely, a widget can
-// be any size between its smallest and largest (the curved line at its corner while Appearance is open)
-// and the last one moved is on top. Switching between the two starts from where the widgets are.
+// be any size (drag the curved line at its corner, shown while you point at it) and the last one moved is
+// on top. On the grid the same line steps through the widget's fixed sizes. Switching between the two
+// starts from where the widgets are.
 // api: { save(), setCount(text), settings(), apps, sample }
 //   sample: only in the Add screen's previews. Draw it instead of loading anything (widget-previews.js).
 import { builtIn } from '../widgets/index.js';
@@ -52,17 +53,14 @@ export const sizesOf = (type) => WIDGET_SIZES.filter(([id]) => (WIDGET_TYPES[typ
 const NEARLY = 0.85; // a widget takes on a fixed size's layout once it's nearly that big
 const freeSize = (w) => {
   const f = w.free;
-  return f && f.size === w.size && [f.w, f.h].every((n) => Number.isFinite(n) && n >= 1 && n <= 6) ? f : null;
+  return f && f.size === w.size && [f.w, f.h].every((n) => Number.isFinite(n) && n >= 0.5 && n <= 60) ? f : null;
 };
+const MIN_W = 150, MIN_H = 110; // px: the smallest a widget can be dragged
 function applySize(w) {
   if (LEGACY_SIZE[w.size]) w.size = LEGACY_SIZE[w.size];
   // Before sizes read columns × rows, "2x4" meant the wide size; those become 4x2 once.
   if (!w.sz) { if (w.size === '2x4') w.size = '4x2'; w.sz = 2; }
   if (!sizesOf(w.type).some(([id]) => id === w.size)) w.size = WIDGET_TYPES[w.type]?.size || sizesOf(w.type)[0][0];
-  if (w.free && typeof w.free === 'object') { // never past the widget's smallest and largest fixed sizes
-    const ids = sizesOf(w.type).map(([id]) => CELLS[id]);
-    ['w', 'h'].forEach((k, i) => { w.free[k] = Math.min(Math.max(w.free[k], Math.min(...ids.map((c) => c[i]))), Math.max(...ids.map((c) => c[i]))); });
-  }
   delete w.shape; // every widget is the soft shape now
   delete w.hideButtons; // settings live in the right-click menu
   return w.size;
@@ -456,7 +454,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     mounted.get(menuFor?.id)?.classList.remove('w-editing');
     menu.hidden = true;
     menuFor = null;
-    hideSizer();
+    syncSizer();
   }
   document.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target) && !sizer.contains(e.target)) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
@@ -916,7 +914,6 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
 
   function renderGrid(list) {
     let g = grid();
-    hideSizer();
     let changed = false;
     // Never on top of each other. If they still don't fit (e.g. this screen is smaller), the grid gets
     // wider and scrolls sideways.
@@ -952,6 +949,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     }
     putInOrder(drawn);
     cutEdges();
+    syncSizer();
     if (changed) save();
   }
 
@@ -1179,11 +1177,12 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   // A size set by hand, or nothing: the size class decides.
   function showSize(el, w) {
     const f = gridOn() ? null : freeSize(w);
-    el.style.width = f ? `calc(${f.w} * (var(--wu) + var(--wg)) - var(--wg))` : '';
-    el.style.height = f ? `calc(${f.h} * (var(--wu) + var(--wgy)) - var(--wgy))` : '';
+    // never larger than the window, e.g. after moving to a smaller screen
+    el.style.width = f ? `min(${f.w} * (var(--wu) + var(--wg)) - var(--wg), 100vw - 16px)` : '';
+    el.style.height = f ? `min(${f.h} * (var(--wu) + var(--wgy)) - var(--wgy), 100vh - 16px)` : '';
   }
 
-  // The curved line at the corner of the widget whose Appearance is open.
+  // The curved line at the corner of the widget you point at, or whose Appearance is open.
   // It sits just outside the widget, so it never covers what's in it.
   const sizer = document.createElement('button');
   sizer.type = 'button';
@@ -1191,6 +1190,19 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   sizer.title = 'Drag to resize';
   sizer.innerHTML = '<svg aria-hidden="true"><path class="grab"/><path class="line"/></svg>';
   let sizerFor = null, sizing = false;
+  let hovered = null, hoverTimer; // the widget pointed at
+  free.addEventListener('pointerover', (e) => {
+    clearTimeout(hoverTimer);
+    const id = e.target.closest('.widget')?.dataset.id; // none on the line itself: it stays
+    if (sizing || e.pointerType === 'touch' || !id || id === hovered) return;
+    hovered = id;
+    syncSizer();
+  });
+  // A moment to get from the widget to the line, which sits just outside it.
+  free.addEventListener('pointerleave', () => {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => { hovered = null; syncSizer(); }, 300);
+  });
   // The fixed sizes a widget can have now: a folder keeps room for its apps, a compact one has a single size.
   function sizesNow(w) {
     if (!WIDGET_TYPES[w.type].dynamicSize) return sizesOf(w.type).map(([id]) => id);
@@ -1200,7 +1212,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   }
   function syncSizer() {
     if (menuFor && !menu.hidden && menuMode === 'settings') showSizer(mounted.get(menuFor.id));
-    else hideSizer();
+    else showSizer(mounted.get(hovered));
   }
   function hideSizer() {
     if (sizing) return;
@@ -1208,12 +1220,12 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     sizer.remove();
   }
   function showSizer(el) {
-    if (!el?.isConnected || gridOn() || el.classList.contains('dragging')) return hideSizer();
+    if (!el?.isConnected || el.classList.contains('dragging')) return hideSizer();
     const w = getList().find((x) => x.id === el.dataset.id);
     if (!w || sizesNow(w).length < 2) return hideSizer(); // only one size: nothing to drag
     if (sizerFor !== w.id || !sizing) {
       // Against the right side of the page there's nowhere to drag to, so it moves to the left corner.
-      sizer.classList.toggle('left', bounds().right - (el.offsetLeft + el.offsetWidth) < 24);
+      sizer.classList.toggle('left', !gridOn() && bounds().right - (el.offsetLeft + el.offsetWidth) < 24);
       sizer.setAttribute('aria-label', `Resize ${w.data.title || WIDGET_TYPES[w.type].name}`);
     }
     sizerFor = w.id;
@@ -1224,22 +1236,29 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     sizer.style.top = (el.offsetTop + el.offsetHeight - r) + 'px';
     if (free.lastElementChild !== sizer) free.append(sizer); // over every widget, so it can always be reached
   }
-  // Make w about pw × ph px, within its limits. `right` keeps its right side still instead of its left.
+  // On the grid: the fixed size nearest to pw × ph px, when there's room for it.
+  function stepTo(w, pw, ph) {
+    const g = grid(), a = (pw + g.gap) / g.pitch, d = (ph + g.gapY) / g.pitchY;
+    const off = (id) => Math.hypot(CELLS[id][0] - a, CELLS[id][1] - d);
+    const size = [...sizesNow(w)].sort((p, q) => off(p) - off(q))[0];
+    if (size !== w.size && resizeTo(w, size)) refresh(w);
+  }
+  // Make w about pw × ph px, no larger than the page. `right` keeps its right side still instead of its left.
   function sizeTo(w, pw, ph, box, right) {
+    if (gridOn()) return stepTo(w, pw, ph);
     const g = grid(), b = bounds();
     const ids = sizesNow(w);
-    const most = (i) => Math.max(...ids.map((id) => CELLS[id][i]));
-    // px to cells, no larger than the page or the widget's largest fixed size
-    const cells = [
-      Math.min((Math.min(pw, right ? box.right - b.left : b.right - box.left) + g.gap) / g.pitch, most(0)),
-      Math.min((Math.min(ph, b.bottom - b.top) + g.gapY) / g.pitchY, most(1)),
+    const cells = [ // px to cells
+      (Math.min(pw, right ? box.right - b.left : b.right - box.left) + g.gap) / g.pitch,
+      (Math.min(ph, b.bottom - b.top) + g.gapY) / g.pitchY,
     ];
-    // Never smaller than one of its fixed sizes: the one closest to what was asked for.
+    // The fixed size closest to what was asked for. A folder is never smaller than it, so its apps fit.
     const short = (id) => CELLS[id].reduce((n, m, i) => n + Math.max(0, m - cells[i]), 0);
     const base = [...ids].sort((p, q) => short(p) - short(q))[0];
-    const [fw, fh] = CELLS[base].map((m, i) => Math.round(Math.max(m, cells[i]) * 1000) / 1000);
+    const least = WIDGET_TYPES[w.type].dynamicSize ? CELLS[base] : [(MIN_W + g.gap) / g.pitch, (MIN_H + g.gapY) / g.pitchY];
+    const [fw, fh] = least.map((m, i) => Math.round(Math.max(m, cells[i]) * 1000) / 1000);
     // The largest fixed size it nearly is gives the layout.
-    const size = ids.filter((id) => fw >= CELLS[id][0] * NEARLY && fh >= CELLS[id][1] * NEARLY).sort((p, q) => cellCount({ size: q }) - cellCount({ size: p }))[0];
+    const size = ids.filter((id) => fw >= CELLS[id][0] * NEARLY && fh >= CELLS[id][1] * NEARLY).sort((p, q) => cellCount({ size: q }) - cellCount({ size: p }))[0] || base;
     const changed = size !== w.size;
     w.size = size;
     if (fw === CELLS[size][0] && fh === CELLS[size][1]) delete w.free; // exactly a fixed size
@@ -1265,10 +1284,10 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     e.preventDefault();
     const pid = e.pointerId, box = el.getBoundingClientRect();
     const right = sizer.classList.contains('left');
-    const before = { size: w.size, free: w.free, x: w.x, y: w.y };
+    const before = { size: w.size, free: w.free, x: w.x, y: w.y, gx: w.gx, gy: w.gy };
     const begin = () => {
       sizing = true;
-      toFront(w);
+      if (!gridOn()) toFront(w);
       render();
       showZones(true);
       document.body.classList.add('sizing-widget');
@@ -1317,7 +1336,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     if (!step || !w || sizing) return;
     e.preventDefault(); e.stopPropagation();
     const box = mounted.get(w.id).getBoundingClientRect();
-    const by = grid().pitch / 4;
+    const by = grid().pitch * (gridOn() ? 2 : 1 / 4); // on the grid, one fixed size per press
     sizeTo(w, box.width + step[0] * by, box.height + step[1] * by, box, sizer.classList.contains('left'));
     save();
     if (menuFor === w) drawMenu(w);
