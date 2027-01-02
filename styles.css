@@ -2784,10 +2784,18 @@ body.tb-edit .top-actions > .round-btn[data-edit]:hover::after { background-colo
 }
 
 /* ---------- right-click on the empty page (js/page-menu.js) ---------- */
-:is(#pageMenu, #plannerMenu) { min-width: 200px; }
-:is(#pageMenu, #plannerMenu) button { display: flex; align-items: center; gap: 11px; padding: 9px 11px; }
-:is(#pageMenu, #plannerMenu) svg { width: 18px; height: 18px; flex: none; opacity: .8; }
+:is(#pageMenu, #plannerMenu, #editMenu) { min-width: 200px; }
+:is(#pageMenu, #plannerMenu, #editMenu) button { display: flex; align-items: center; gap: 11px; padding: 9px 11px; }
+:is(#pageMenu, #plannerMenu, #editMenu) svg { width: 18px; height: 18px; flex: none; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .tb-scrim { animation: none; } }
+
+/* ---------- the Edit button in the corner (placeEditBtn in app.js lifts it over the app bar) ---------- */
+#editBtn { position: fixed; right: 26px; bottom: 22px; z-index: 5; }
+body:not(.edit-btn) #editBtn, body.planner #editBtn { display: none; }
+body.arriving #editBtn { visibility: hidden; }
+body.minimal #editBtn { opacity: 0; transition: opacity .35s var(--ease); }
+body.minimal #editBtn:is(:hover, :focus-visible), body.minimal:has(#editMenu:not([hidden])) #editBtn { opacity: 1; }
+@media (hover: none) { body.minimal #editBtn { opacity: 1; } }
 
 /* ---------- minimal look (Settings → Top bar) ---------- */
 /* The controls show at once when pointed at (or reached with Tab), and stay 2.5s after the mouse leaves. */

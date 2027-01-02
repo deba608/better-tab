@@ -70,6 +70,7 @@ const DEFAULT_SETTINGS = {
   nightButton: true,       // top bar: show the night mode button
   topAdd: false,           // the Add button sits at the top right instead of in the app bar
   topSettings: false,      // the Settings button, likewise
+  editButton: true,        // the Edit button in the bottom-right corner
   minimalUI: false,        // hide the top bar until the mouse is over it
   laterMenu: true,         // "Save for later" in the right-click menu on websites (background.js)
   searchOn: true,          // search bar above the bar / Keep watching
@@ -302,10 +303,25 @@ function applyTypeStyle() {
   document.body.classList.toggle('clock-mini', !!st.clockMini);
   for (const b of TOP_BUTTONS) document.body.classList.toggle(`top-${b.id}`, st[b.setting] !== false);
   document.body.classList.toggle('minimal', !!st.minimalUI);
+  document.body.classList.toggle('edit-btn', st.editButton !== false);
   placeControls();
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
+}
+/** The Edit button keeps to the corner, or sits just above the app bar or search when they reach into it. */
+function placeEditBtn() {
+  const b = $('#editBtn'), gap = 12;
+  b.style.bottom = '';
+  let r = b.getBoundingClientRect();
+  if (!r.width) return;
+  const parts = ['#dock', '#search', '#continue'].map((s) => $(s)?.getBoundingClientRect()).filter((x) => x?.width);
+  for (let i = 0; i < parts.length; i++) { // above one, it may meet the next
+    const hit = parts.find((x) => x.left < r.right + gap && x.right > r.left - gap && x.top < r.bottom && x.bottom > r.top);
+    if (!hit) break;
+    b.style.bottom = `${Math.min(innerHeight - r.height - 90, innerHeight - hit.top + gap)}px`;
+    r = b.getBoundingClientRect();
+  }
 }
 
 /* ============================ state ============================ */
@@ -598,6 +614,7 @@ const TB_CLASSES = ['tb-compact', 'tb-no-date', 'tb-no-tabs', 'tb-no-gapps', 'tb
 function fitTopbar() {
   const body = document.body, nav = $('#profiles'), time = $('.time');
   if (!state || !time) return;
+  placeEditBtn();
   nav.classList.remove('open');
   body.classList.remove(...TB_CLASSES);
   if (body.classList.contains('planner')) return; // the planner has its own bar
@@ -636,6 +653,7 @@ function fitTopbar() {
   moveThumb(false);
 }
 addEventListener('resize', () => fitTopbar());
+new ResizeObserver(() => placeEditBtn()).observe($('#dockStack')); // the app bar grew, or Keep watching came
 document.addEventListener('pointerdown', (e) => {
   const nav = $('#profiles');
   if (nav.classList.contains('open') && !nav.contains(e.target)) nav.classList.remove('open');
@@ -1973,6 +1991,11 @@ const SETTINGS = [
         onChange: () => { applyTypeStyle(); settingsUI.refresh(); },
       },
       {
+        type: 'toggle', key: 'editButton', label: 'Edit button',
+        hint: 'In the bottom corner: change the top buttons and wallpaper, add apps and widgets',
+        onChange: () => applyTypeStyle(),
+      },
+      {
         type: 'toggle', key: 'laterMenu', label: 'Right-click to save pages',
         hint: `On any website. They go to ${TABS_NAME}`,
       },
@@ -2206,7 +2229,7 @@ const SIMPLE = [
   { title: 'Planner', items: ['plannerShow'] },
   { title: 'App bar', items: ['barCount', 'barScale', 'barStyle', 'appsOpenIn'] },
   { title: 'Clock', items: ['clockMini', 'clockScale', 'clockTop', 'clock24'] },
-  { title: 'Top bar', items: ['topButtons', 'hiddenButtons', 'topAdd', 'topSettings', 'minimalUI'] },
+  { title: 'Top bar', items: ['topButtons', 'hiddenButtons', 'topAdd', 'topSettings', 'editButton', 'minimalUI'] },
   { title: 'Search', when: () => searchShown(), items: ['searchWith', 'searchOpenIn', 'typeFirst'] },
 ];
 
@@ -2402,6 +2425,29 @@ initPageMenu([
   null,
   { label: 'Settings', icon: () => $('#settingsBtn svg').outerHTML, run: openSettings },
 ]);
+// The Edit button in the corner: every way to change the page, in one menu.
+const editMenu = createMenu('editMenu', 'Edit', [
+  { label: 'Top buttons', icon: ICON.topbar, run: () => { closeSettings(); topbarEditor.open(); } },
+  { label: 'Change wallpaper', icon: ICON.wallpaper, run: openWallpapers },
+  null,
+  { label: 'Add app', icon: ICON.apps, run: () => openAddSheet('apps') },
+  { label: 'Add widget', icon: ICON.widgets, run: () => openAddSheet('widgets') },
+  null,
+  { label: 'All settings', icon: () => $('#settingsBtn svg').outerHTML, run: openSettings },
+]);
+const editBtn = $('#editBtn');
+let editWasOpen = false; // a press on the button closes the menu before the click comes
+editBtn.addEventListener('pointerdown', () => { editWasOpen = !editMenu.menu.hidden; });
+editBtn.addEventListener('click', (e) => {
+  const again = editWasOpen;
+  editWasOpen = false;
+  if (again) return;
+  const r = editBtn.getBoundingClientRect(), m = editMenu.menu;
+  editMenu.open(e);
+  m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+  m.style.top = `${Math.max(8, r.top - m.offsetHeight - 10)}px`;
+});
+editMenu.menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') editBtn.focus({ preventScroll: true }); });
 $('#settingsBtn').addEventListener('pointerenter', () => { if (pageShown) initSettings(); }, { passive: true });
 $('#settingsBtn').addEventListener('click', () => (sdlg.open && sdlg.classList.contains('in') ? closeSettings() : openSettings()));
 $('#settingsClose').addEventListener('click', closeSettings);

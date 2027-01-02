@@ -53,6 +53,7 @@ A few ideas guide every decision:
 - Text turns dark automatically on light wallpapers so it stays readable
 - Night mode that dims everything for late evenings
 - Minimal look that hides the buttons until you point at them (**Settings → Advanced → Top bar**)
+- **Edit** button in the bottom corner: change the top buttons and wallpaper, add apps and widgets (turn it off in **Settings → Top bar**)
 - Choose what sits in the top bar, right on the page (**Settings → Top bar → Edit**). Add and Settings can sit there or in the app bar
 - Right-click the wallpaper to add an app or widget, change the wallpaper or open Settings
 

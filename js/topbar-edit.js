@@ -13,7 +13,7 @@ import { measure, play } from './motion.js';
  */
 export function createTopbarEditor({ items, isOn, set, onToggle }) {
   const bar = document.querySelector('.topbar'), actions = bar.querySelector('.top-actions');
-  const rest = ['#widgetLayer', '.dock-wrap', '#profiles', '#plannerBtn'].map((s) => document.querySelector(s));
+  const rest = ['#widgetLayer', '.dock-wrap', '#profiles', '#plannerBtn', '#editBtn'].map((s) => document.querySelector(s));
   const btnOf = (item) => document.querySelector(item.button);
   let ui = null; // { scrim, tray, list, rows, names }, while editing
 
